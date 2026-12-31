@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lebah Kata 3D - Edisi Papan Interaktif</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Three.js & Tone.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #04110c;
+      --bg-mid: #0a241a;
+      --bg-soft: #103527;
+      --gold: #f5c451;
+      --gold-light: #ffe699;
+      --emerald: #174937;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      color: #f8f3e3;
+      /* Tema 2: Gelap & Elegan (ala Kahoot/Quizizz modern) */
+      background:
+        radial-gradient(circle at 50% 42%, rgba(28, 88, 65, 0.55) 0%, rgba(10, 36, 26, 0.92) 52%, rgba(4, 15, 11, 1) 100%);
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(11, 37, 27, 0.92) 0%, rgba(5, 18, 13, 0.95) 100%);
+      border: 1px solid rgba(245, 196, 81, 0.28);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 230, 153, 0.14);
+      backdrop-filter: blur(14px);
+    }
+
+    .gold-text {
+      background: linear-gradient(180deg, #fff3c4 0%, #f5c451 55%, #c98f1d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(245, 196, 81, 0.25));
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe28a 0%, #f0b738 60%, #c98b16 100%);
+      color: #1c1402;
+      border: 1px solid rgba(255, 244, 200, 0.65);
+      box-shadow: 0 8px 20px rgba(240, 183, 56, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, rgba(24, 76, 57, 0.92) 0%, rgba(12, 41, 31, 0.95) 100%);
+      color: #e6f3ec;
+      border: 1px solid rgba(245, 196, 81, 0.28);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-emerald:hover {
+      border-color: rgba(245, 196, 81, 0.6);
+      background: linear-gradient(180deg, rgba(31, 96, 72, 0.95) 0%, rgba(16, 54, 40, 0.96) 100%);
+      transform: translateY(-1px);
+    }
+
+    .btn-emerald:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+    }
+
+    .hex-badge {
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 196, 81, 0.35);
+      border-radius: 999px;
+    }
+
+    #toast-container {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Three.js 3D Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast-container"></div>
+
+  <!-- Top Right Global Utility Buttons (Audio & Fullscreen) -->
+  <div class="fixed top-3 right-3 z-50 flex items-center gap-2">
+    <button id="btn-sound" onclick="toggleSound()" title="Suara"
+      class="btn-emerald w-10 h-10 rounded-xl flex items-center justify-center text-base cursor-pointer">
+      🔊
+    </button>
+    <button id="btn-fullscreen" onclick="toggleFullscreen()" title="Layar Penuh"
+      class="btn-emerald w-10 h-10 rounded-xl flex items-center justify-center text-base cursor-pointer">
+      ⛶
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 1: MAIN MENU                                       -->
+  <!-- ========================================================= -->
+  <div id="screen-menu" class="fixed inset-0 z-20 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel w-full max-w-lg rounded-3xl p-6 sm:p-8 text-center space-y-6 animate-pop">
+      <div class="space-y-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f5c451]/15 border border-[#f5c451]/35 text-[11px] font-bold tracking-wider uppercase text-[#ffe699]">
+          🐝 Edisi Papan Interaktif
+        </div>
+        <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-wide gold-text">
+          LEBAH KATA 3D
+        </h1>
+        <p class="text-sm text-[#cde2d7]/85 max-w-md mx-auto">
+          Susun ubin huruf heksagon 3D bersama satu kelas! Mendukung mode Solo maupun Multiplayer interaktif secara langsung.
+        </p>
+      </div>
+
+      <!-- Language Selector -->
+      <div class="inline-flex p-1 rounded-2xl bg-[#05120d]/90 border border-[#f5c451]/25">
+        <button id="lang-id" onclick="setLanguage('id')" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#f5c451] text-[#1c1402] shadow cursor-pointer">
+          🇮🇩 Bahasa Indonesia
+        </button>
+        <button id="lang-en" onclick="setLanguage('en')" class="px-4 py-2 rounded-xl text-xs font-bold text-[#cde2d7] hover:text-white cursor-pointer">
+          🇬🇧 English
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-1 gap-3 pt-1">
+        <button onclick="startSoloGame()" class="btn-gold w-full py-4 rounded-2xl font-display text-xl font-bold cursor-pointer">
+          ▶ Main Sendiri (Solo)
+        </button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="createHostRoom()" class="btn-emerald py-3.5 px-4 rounded-2xl font-display text-base font-semibold cursor-pointer">
+            🖥️ Buat Ruang (Host)
+          </button>
+          <button onclick="openJoinModal()" class="btn-emerald py-3.5 px-4 rounded-2xl font-display text-base font-semibold cursor-pointer">
+            📱 Gabung Kode
+          </button>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-[#8ab09d]">
+        Tips: Gunakan drag-and-drop, klik/tap, atau ketik huruf langsung dari keyboard!
+      </p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 2: JOIN ROOM MODAL (SISWA)                         -->
+  <!-- ========================================================= -->
+  <div id="screen-join" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 space-y-4 animate-pop">
+      <div class="flex items-center justify-between border-b border-[#f5c451]/20 pb-3">
+        <h2 class="font-display text-2xl font-bold text-[#ffe699]">Gabung Ruang</h2>
+        <button onclick="showScreen('screen-menu')" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-[#cde2d7] mb-1">Nama Siswa</label>
+          <input id="join-name" type="text" maxlength="16" placeholder="Contoh: Raka"
+            class="w-full px-4 py-3 rounded-xl bg-[#071812] border border-[#f5c451]/35 text-[#f8f3e3] placeholder-[#5e8070] font-semibold focus:outline-none focus:border-[#f5c451]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#cde2d7] mb-1">Kode Ruang (dari Papan Digital)</label>
+          <input id="join-code" type="text" maxlength="6" placeholder="Contoh: LK482"
+            class="w-full px-4 py-3 rounded-xl bg-[#071812] border border-[#f5c451]/35 text-[#ffe699] placeholder-[#5e8070] font-display text-xl tracking-widest uppercase focus:outline-none focus:border-[#f5c451]" />
+        </div>
+      </div>
+
+      <button onclick="joinRoomAsPlayer()" class="btn-gold w-full py-3.5 rounded-2xl font-display text-lg font-bold cursor-pointer">
+        Masuk ke Ruang →
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 3: HOST LOBBY (PAPAN INTERAKTIF DIGITAL)           -->
+  <!-- ========================================================= -->
+  <div id="screen-host-lobby" class="fixed inset-0 z-20 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-panel w-full max-w-4xl rounded-3xl p-5 sm:p-7 space-y-5 my-auto animate-pop">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#f5c451]/20 pb-4 pr-20">
+        <div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold gold-text">Lobi Host Live</h2>
+          <p class="text-xs text-[#a5c6b6]">Tampilkan layar ini di Papan Interaktif Digital kelas</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openCustomWordModal()" class="btn-emerald px-3.5 py-2 rounded-xl text-xs font-bold text-[#ffe699] cursor-pointer">+ Buat Paket Soal</button>
+          <button onclick="addDemoBots()" class="btn-emerald px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Tambah Pemain Demo</button>
+          <button onclick="leaveHostToMenu()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">Tutup</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <!-- Room Code Display -->
+        <div class="md:col-span-5 text-center p-6 rounded-2xl bg-[#061610]/80 border border-[#f5c451]/35 space-y-3">
+          <div class="text-xs font-bold tracking-widest uppercase text-[#a5c6b6]">Kode Ruang</div>
+          <div id="host-room-code" class="font-display text-5xl sm:text-6xl font-bold tracking-[0.14em] gold-text select-text">LK482</div>
+          <button onclick="copyRoomCode()" class="btn-emerald px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <span>📋</span> Salin Kode
+          </button>
+          <div class="pt-1">
+            <span id="host-bank-badge" class="inline-block px-3 py-1 rounded-full bg-[#133b2c] border border-[#f5c451]/30 text-[11px] font-bold text-[#cde2d7]">
+              📚 Bank Kata Bawaan
+            </span>
+          </div>
+          <p class="text-[11px] text-[#8ab09d] pt-1">Siswa dapat membuka tab baru / perangkat lain lalu pilih <strong>Gabung Kode</strong>.</p>
+        </div>
+
+        <!-- Players List & Match Settings -->
+        <div class="md:col-span-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display text-lg font-semibold text-[#ffe699]">Pemain Bergabung (<span id="host-lobby-count">0</span>)</h3>
+            <span class="text-xs text-[#9dc0af]">Siap bermain?</span>
+          </div>
+          <div id="host-lobby-players" class="min-h-[140px] max-h-[200px] overflow-y-auto custom-scroll p-3 rounded-2xl bg-[#05120d]/70 border border-[#f5c451]/15 flex flex-wrap content-start gap-2">
+            <div class="w-full text-center py-8 text-sm text-[#739685]">Menunggu pemain bergabung...</div>
+          </div>
+
+          <!-- Match Settings (Rounds & Duration) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-[#061610]/70 border border-[#f5c451]/20">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-[#9dc0af] mb-1.5">Jumlah Ronde</div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="setHostRounds(3)" data-rounds="3" class="host-round-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#103024] text-[#d4e8dd] border border-[#f5c451]/25 cursor-pointer">3</button>
+                <button type="button" onclick="setHostRounds(5)" data-rounds="5" class="host-round-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#f5c451] text-[#1a1302] shadow cursor-pointer">5</button>
+                <button type="button" onclick="setHostRounds(10)" data-rounds="10" class="host-round-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#103024] text-[#d4e8dd] border border-[#f5c451]/25 cursor-pointer">10</button>
+              </div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-[#9dc0af] mb-1.5">Durasi per Ronde</div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="setHostDuration(20)" data-duration="20" class="host-duration-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#103024] text-[#d4e8dd] border border-[#f5c451]/25 cursor-pointer">20 dtk</button>
+                <button type="button" onclick="setHostDuration(30)" data-duration="30" class="host-duration-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#f5c451] text-[#1a1302] shadow cursor-pointer">30 dtk</button>
+                <button type="button" onclick="setHostDuration(45)" data-duration="45" class="host-duration-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#103024] text-[#d4e8dd] border border-[#f5c451]/25 cursor-pointer">45 dtk</button>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="startHostGame()" class="w-full btn-gold py-4 rounded-2xl font-display text-xl font-bold cursor-pointer">
+            Mulai Pertandingan ▶
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 3B: CUSTOM WORD BANK MODAL (GURU)                  -->
+  <!-- ========================================================= -->
+  <div id="screen-custom-words" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-panel w-full max-w-xl rounded-3xl p-6 space-y-4 my-auto animate-pop">
+      <div class="flex items-center justify-between border-b border-[#f5c451]/20 pb-3">
+        <div>
+          <h2 class="font-display text-2xl font-bold text-[#ffe699]">Buat Paket Soal</h2>
+          <p class="text-xs text-[#a5c6b6]">Masukkan kata & petunjuk sesuai materi pelajaran</p>
+        </div>
+        <button onclick="closeCustomWordModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-[#cde2d7] mb-1">Kata (3–9 huruf)</label>
+          <input id="cw-word" type="text" maxlength="10" placeholder="Contoh: OKSIGEN"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#071812] border border-[#f5c451]/35 text-[#ffe699] placeholder-[#5e8070] font-bold uppercase focus:outline-none focus:border-[#f5c451]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#cde2d7] mb-1">Kategori / Mapel</label>
+          <input id="cw-category" type="text" maxlength="18" placeholder="Contoh: IPA"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#071812] border border-[#f5c451]/35 text-[#f8f3e3] placeholder-[#5e8070] font-semibold focus:outline-none focus:border-[#f5c451]" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-[#cde2d7] mb-1">Petunjuk / Soal</label>
+        <div class="flex gap-2">
+          <input id="cw-clue" type="text" maxlength="80" placeholder="Contoh: Gas yang dibutuhkan manusia untuk bernapas"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#071812] border border-[#f5c451]/35 text-[#f8f3e3] placeholder-[#5e8070] text-sm focus:outline-none focus:border-[#f5c451]" />
+          <button onclick="addCustomWord()" class="btn-gold px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap cursor-pointer">+ Tambah</button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span class="text-[#a5c6b6]">Daftar Soal Kustom (<span id="cw-count">0</span>)</span>
+          <button onclick="clearCustomWords()" class="text-red-300 hover:text-red-200 underline cursor-pointer">Hapus Semua</button>
+        </div>
+        <div id="cw-list" class="min-h-[120px] max-h-[200px] overflow-y-auto custom-scroll p-2.5 rounded-2xl bg-[#05120d]/80 border border-[#f5c451]/15 space-y-2">
+          <div class="text-center py-8 text-xs text-[#739685]">Belum ada soal kustom. Tambahkan kata di atas.</div>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="closeCustomWordModal(false)" class="flex-1 btn-emerald rounded-xl py-3 text-sm font-bold cursor-pointer">Pakai Bank Bawaan</button>
+        <button onclick="closeCustomWordModal(true)" class="flex-[1.5] btn-gold rounded-xl py-3 text-sm font-bold cursor-pointer">Simpan & Gunakan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 4: HOST LIVE VIEW (ALA KAHOOT / QUIZIZZ)           -->
+  <!-- ========================================================= -->
+  <div id="screen-host-live" class="fixed inset-0 z-20 hidden flex-col p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4 my-auto">
+      <!-- Top Bar -->
+      <div class="glass-panel rounded-2xl px-4 py-3 pr-24 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-[#f5c451]/20 border border-[#f5c451]/40 text-xs font-bold text-[#ffe699]">
+            KODE: <strong id="live-room-code">LK482</strong>
+          </span>
+          <span class="text-sm font-bold text-[#cde2d7]">
+            Ronde <span id="live-round-current" class="text-[#ffe699]">1</span>/<span id="live-round-total">5</span>
+          </span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-3.5 py-1.5 rounded-xl bg-[#071812] border border-[#f5c451]/30 text-sm font-bold">
+            ⏱ <span id="live-timer" class="text-[#ffe699] font-display text-lg">30</span>s
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-[#071812] border border-[#f5c451]/30 text-xs font-bold text-[#a5c6b6]">
+            ✅ <span id="live-answered-count" class="text-[#ffe699]">0</span>/<span id="live-total-players">0</span> Menjawab
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Main Question Display -->
+        <div class="lg:col-span-8 glass-panel rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-6">
+          <div id="live-category" class="px-4 py-1.5 rounded-full bg-[#154231] border border-[#f5c451]/35 text-xs font-bold uppercase tracking-widest text-[#ffe699]">
+            KATEGORI
+          </div>
+
+          <h2 id="live-clue" class="font-display text-2xl sm:text-4xl font-bold text-[#fff8e6] leading-snug max-w-2xl">
+            Memuat petunjuk soal...
+          </h2>
+
+          <div class="text-xs font-bold uppercase tracking-widest text-[#9dc0af]">
+            Susun <span id="live-letter-count" class="text-[#ffe699]">0</span> huruf berikut
+          </div>
+
+          <!-- Hex Scrambled Preview -->
+          <div id="live-hex-preview" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3"></div>
+
+          <!-- Answer Reveal Box -->
+          <div id="live-answer-box" class="hidden w-full max-w-md py-3 px-5 rounded-2xl bg-[#f5c451]/15 border border-[#f5c451]/55">
+            <div class="text-[11px] font-bold uppercase tracking-widest text-[#cde2d7]">Jawaban Benar</div>
+            <div id="live-answer-word" class="font-display text-3xl sm:text-4xl font-bold tracking-[0.2em] gold-text">KATA</div>
+          </div>
+
+          <!-- Teacher Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2 w-full">
+            <button onclick="hostRevealAnswer()" class="btn-emerald px-5 py-3 rounded-xl text-sm font-bold cursor-pointer">
+              👁 Tampilkan Jawaban
+            </button>
+            <button onclick="hostNextRound()" class="btn-gold px-6 py-3 rounded-xl text-sm font-bold cursor-pointer">
+              Ronde Berikutnya →
+            </button>
+            <button onclick="hostEndGame()" class="px-4 py-3 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-400/30 text-red-100 text-sm font-bold cursor-pointer">
+              🏆 Akhiri & Podium
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Leaderboard -->
+        <div class="lg:col-span-4 glass-panel rounded-3xl p-5 flex flex-col">
+          <div class="flex items-center justify-between border-b border-[#f5c451]/20 pb-3 mb-3">
+            <h3 class="font-display text-xl font-bold text-[#ffe699]">Papan Skor</h3>
+            <span class="text-[11px] font-bold text-[#9dc0af]">LIVE</span>
+          </div>
+          <div id="live-leaderboard" class="space-y-2 overflow-y-auto custom-scroll max-h-[340px] pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 5: PLAYER HUD (SOLO & SISWA)                       -->
+  <!-- ========================================================= -->
+  <div id="screen-play" class="fixed inset-0 z-10 hidden flex-col justify-between p-3 sm:p-5 pointer-events-none">
+    <!-- Top HUD (Ala Tablet Scrambled Bees) -->
+    <div class="w-full max-w-3xl mx-auto flex flex-col gap-2 pointer-events-auto pr-24">
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 border border-[#f5c451]/40 bg-[#07110d]/90">
+        <div class="flex items-center gap-2.5">
+          <button onclick="confirmBackToMenu()" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-[#f8f3e3] transition cursor-pointer">← Menu</button>
+          <span id="hud-room-badge" class="hidden px-2.5 py-1 rounded-full bg-[#f5c451]/20 border border-[#f5c451]/35 text-[10px] font-bold text-[#ffe699]">
+            <span id="hud-room-code"></span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-4 sm:gap-6 text-center">
+          <div class="leading-tight">
+            <div class="text-[9px] font-bold uppercase tracking-widest text-[#f5c451]">Ronde</div>
+            <div class="font-display text-sm sm:text-base font-bold text-white"><span id="hud-round">1</span></div>
+          </div>
+          <div class="leading-tight">
+            <div class="text-[9px] font-bold uppercase tracking-widest text-[#f5c451]">Streak</div>
+            <div class="font-display text-sm sm:text-base font-bold text-amber-300">🔥 <span id="hud-streak">0</span></div>
+          </div>
+          <div class="leading-tight">
+            <div class="text-[9px] font-bold uppercase tracking-widest text-[#f5c451]">Skor</div>
+            <div class="font-display text-sm sm:text-base font-bold text-[#ffe699]" id="hud-score">0</div>
+          </div>
+          <div class="leading-tight px-3 py-1 rounded-xl bg-[#040c09] border border-[#f5c451]/35">
+            <div class="text-[9px] font-bold uppercase tracking-widest text-[#f5c451]">Waktu</div>
+            <div class="font-display text-sm sm:text-base font-bold text-white"><span id="hud-timer">30</span>s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clue Pill -->
+      <div class="mx-auto max-w-xl rounded-full px-4 py-1.5 bg-[#071611]/85 border border-[#f5c451]/25 text-center backdrop-blur-md">
+        <span id="hud-category" class="inline-block mr-2 px-2 py-0.5 rounded-full bg-[#f5c451]/20 text-[10px] font-bold uppercase tracking-wider text-[#ffe699]">KATEGORI</span>
+        <span id="hud-clue" class="text-xs sm:text-sm font-medium text-[#e8f1ec]">Petunjuk kata muncul di sini</span>
+      </div>
+    </div>
+
+    <!-- Center Divider Label (Tepat di antara Slot & Ubin 3D) -->
+    <div class="flex flex-col items-center justify-center gap-1.5 pointer-events-none select-none my-auto">
+      <div id="hud-letter-pill" class="px-3.5 py-1 rounded-full bg-[#091611]/90 border border-[#f5c451]/45 text-[11px] font-bold tracking-wider text-[#f8f3e3] shadow-lg">
+        4 huruf
+      </div>
+      <div id="hud-drag-label" class="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.18em] text-[#f5c451] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+        Susun Huruf ke Dalam Kotak
+      </div>
+    </div>
+
+    <!-- Bottom Controls (Ala Pill Buttons di Bawah Papan) -->
+    <div class="w-full max-w-xl mx-auto flex items-center justify-center gap-2 sm:gap-3 pointer-events-auto pb-1">
+      <button onclick="useHint()" class="flex-1 py-2.5 px-3 rounded-full bg-[#081510]/90 hover:bg-[#102b21] border border-[#f5c451]/35 text-xs sm:text-sm font-bold text-[#f8f3e3] shadow-lg transition cursor-pointer">
+        💡 Bantuan
+      </button>
+      <button onclick="shuffleTiles()" class="flex-1 py-2.5 px-3 rounded-full bg-[#081510]/90 hover:bg-[#102b21] border border-[#f5c451]/35 text-xs sm:text-sm font-bold text-[#f8f3e3] shadow-lg transition cursor-pointer">
+        🔀 Acak
+      </button>
+      <button onclick="clearAnswer()" class="flex-1 py-2.5 px-3 rounded-full bg-[#081510]/90 hover:bg-[#102b21] border border-[#f5c451]/35 text-xs sm:text-sm font-bold text-[#f8f3e3] shadow-lg transition cursor-pointer">
+        ↩ Ulang
+      </button>
+      <button onclick="togglePause()" id="btn-pause" class="py-2.5 px-4 rounded-full bg-[#081510]/90 hover:bg-[#102b21] border border-[#f5c451]/35 text-xs sm:text-sm font-bold text-[#f8f3e3] shadow-lg transition cursor-pointer">
+        ⏸ Jeda
+      </button>
+    </div>
+  </div>
+
+  <!-- Student Waiting Room Overlay -->
+  <div id="screen-student-wait" class="fixed inset-0 z-25 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center space-y-3 animate-pop">
+      <div class="text-4xl">🐝</div>
+      <h2 class="font-display text-2xl font-bold text-[#ffe699]">Menunggu Guru...</h2>
+      <p class="text-sm text-[#cde2d7]">Anda terhubung ke ruang <strong id="wait-room-code" class="text-[#ffe699]">LK482</strong> sebagai <strong id="wait-player-name">Pemain</strong>.</p>
+      <button onclick="backToMenu()" class="btn-emerald mt-2 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Keluar Ruang</button>
+    </div>
+  </div>
+
+  <!-- Student Round Result Overlay (Sinkronisasi Akhir Ronde) -->
+  <div id="screen-round-result" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center space-y-4 animate-pop">
+      <div id="rr-badge" class="inline-block px-3 py-1 rounded-full bg-[#f5c451]/20 border border-[#f5c451]/40 text-xs font-bold text-[#ffe699]">
+        Ronde Selesai
+      </div>
+      <div class="space-y-1">
+        <div class="text-xs uppercase tracking-widest text-[#9dc0af]">Jawaban Benar</div>
+        <div id="rr-word" class="font-display text-4xl font-bold tracking-[0.16em] gold-text">MADU</div>
+      </div>
+      <div id="rr-rank" class="text-sm font-bold text-[#d8eadf]">Menunggu ronde berikutnya...</div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="screen-pause" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-xs rounded-3xl p-6 text-center space-y-4 animate-pop">
+      <h2 class="font-display text-3xl font-bold gold-text">Dijeda</h2>
+      <div class="space-y-2.5">
+        <button onclick="togglePause()" class="btn-gold w-full py-3 rounded-2xl font-display font-bold text-lg cursor-pointer">Lanjutkan ▶</button>
+        <button onclick="backToMenu()" class="btn-emerald w-full py-3 rounded-2xl text-sm font-bold cursor-pointer">Kembali ke Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 6: GAME OVER (SOLO)                                -->
+  <!-- ========================================================= -->
+  <div id="screen-gameover" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-7 text-center space-y-5 animate-pop">
+      <div class="text-5xl">🏆</div>
+      <div>
+        <h2 class="font-display text-3xl font-bold gold-text">Permainan Selesai!</h2>
+        <p class="text-sm text-[#cde2d7] mt-1">Hebat! Terus latih kosakatamu.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="p-4 rounded-2xl bg-[#071812] border border-[#f5c451]/25">
+          <div class="text-[11px] font-bold uppercase text-[#9dc0af]">Skor Akhir</div>
+          <div id="go-score" class="font-display text-3xl font-bold text-[#ffe699]">0</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-[#071812] border border-[#f5c451]/25">
+          <div class="text-[11px] font-bold uppercase text-[#9dc0af]">Kata Terpecahkan</div>
+          <div id="go-words" class="font-display text-3xl font-bold text-[#ffe699]">0</div>
+        </div>
+      </div>
+      <div class="flex gap-2.5">
+        <button onclick="backToMenu()" class="flex-1 btn-emerald py-3 rounded-2xl text-sm font-bold cursor-pointer">Menu Utama</button>
+        <button onclick="startSoloGame()" class="flex-1 btn-gold py-3 rounded-2xl font-display font-bold text-base cursor-pointer">Main Lagi ↻</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN 7: PODIUM JUARA 1-2-3                              -->
+  <!-- ========================================================= -->
+  <div id="screen-podium" class="fixed inset-0 z-35 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-6 sm:p-8 text-center space-y-6 my-auto animate-pop">
+      <div>
+        <div class="inline-block px-3 py-1 rounded-full bg-[#f5c451]/20 border border-[#f5c451]/40 text-xs font-bold uppercase tracking-widest text-[#ffe699]">
+          Hasil Akhir Pertandingan
+        </div>
+        <h2 class="font-display text-3xl sm:text-4xl font-bold gold-text mt-2">Podium Juara</h2>
+      </div>
+
+      <div id="podium-stage" class="flex items-end justify-center gap-3 sm:gap-5 pt-4 min-h-[220px]"></div>
+
+      <div id="podium-rest" class="max-h-[140px] overflow-y-auto custom-scroll space-y-1.5 text-left"></div>
+
+      <div class="flex gap-3 pt-2">
+        <button onclick="backToMenu()" class="flex-1 btn-emerald py-3 rounded-2xl text-sm font-bold cursor-pointer">Menu Utama</button>
+        <button onclick="createHostRoom()" class="flex-1 btn-gold py-3 rounded-2xl font-display font-bold text-base cursor-pointer">Main Ruang Baru</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. WORD BANKS (BAHASA INDONESIA & ENGLISH)
+    // =========================================================
+    const WORD_BANKS = {
+      id: [
+        { word: 'MADU', category: 'Alam', clue: 'Cairan manis yang dihasilkan oleh lebah' },
+        { word: 'BUKU', category: 'Sekolah', clue: 'Kumpulan kertas berisi ilmu untuk dibaca' },
+        { word: 'GURU', category: 'Sekolah', clue: 'Orang yang mengajar di dalam kelas' },
+        { word: 'BINTANG', category: 'Antariksa', clue: 'Benda langit yang berkelip di malam hari' },
+        { word: 'PELANGI', category: 'Alam', clue: 'Lengkungan tujuh warna setelah hujan' },
+        { word: 'SARANG', category: 'Alam', clue: 'Tempat tinggal lebah atau burung' },
+        { word: 'MEJA', category: 'Kelas', clue: 'Perabot datar tempat menulis dan belajar' },
+        { word: 'PENSIL', category: 'Kelas', clue: 'Alat tulis yang bisa dihapus dengan karet' },
+        { word: 'HUJAN', category: 'Alam', clue: 'Air yang turun dari awan ke bumi' },
+        { word: 'BUNGA', category: 'Alam', clue: 'Bagian tumbuhan tempat lebah mencari nektar' },
+        { word: 'SUNGAI', category: 'Geografi', clue: 'Aliran air alami yang menuju ke laut' },
+        { word: 'GUNUNG', category: 'Geografi', clue: 'Bagian permukaan bumi yang menjulang tinggi' },
+        { word: 'MUSIK', category: 'Seni', clue: 'Susunan nada yang indah untuk didengar' },
+        { word: 'OKSIGEN', category: 'IPA', clue: 'Gas yang kita hirup untuk bernapas' },
+        { word: 'PLANET', category: 'Antariksa', clue: 'Benda langit yang mengelilingi matahari' }
+      ],
+      en: [
+        { word: 'HONEY', category: 'Nature', clue: 'Sweet golden liquid made by bees' },
+        { word: 'BOOK', category: 'School', clue: 'Pages bound together for reading' },
+        { word: 'TENT', category: 'Camp', clue: 'Portable shelter used when camping' },
+        { word: 'PLANET', category: 'Space', clue: 'Large body orbiting a star' },
+        { word: 'GARDEN', category: 'Nature', clue: 'Place where flowers and plants grow' },
+        { word: 'FLOWER', category: 'Nature', clue: 'Colorful bloom visited by bees' },
+        { word: 'RIVER', category: 'Geography', clue: 'Flowing body of water moving to the sea' },
+        { word: 'MUSIC', category: 'Art', clue: 'Sounds arranged in melody and rhythm' },
+        { word: 'PENCIL', category: 'School', clue: 'Tool used for writing and drawing' },
+        { word: 'BRIDGE', category: 'City', clue: 'Structure built to cross a river' }
+      ]
+    };
+
+    // =========================================================
+    // 2. GAME & MULTIPLAYER STATE
+    // =========================================================
+    let currentLang = 'id';
+    let gameMode = 'menu'; // 'menu' | 'solo' | 'host' | 'player'
+    let soundEnabled = true;
+
+    let wordDeck = [];
+    let currentItem = null;
+    let round = 1;
+    let score = 0;
+    let streak = 0;
+    let wordsSolved = 0;
+    let timeLeft = 30;
+    let isPaused = false;
+    let isRoundTransitioning = false;
+    let timerInterval = null;
+
+    // Multiplayer via BroadcastChannel (same browser/device tabs)
+    const mpChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lebah_kata_3d_v1') : null;
+    let roomCode = '';
+    let playerId = 'p_' + Math.random().toString(36).slice(2, 8);
+    let playerName = 'Pemain';
+
+    // Host state
+    let hostPlayers = {};
+    let hostRoundIndex = 0;
+    let hostTotalRounds = 5;
+    let selectedHostRounds = 5;
+    let selectedHostDuration = 30;
+    let hostTimer = 30;
+    let hostTimerInterval = null;
+    let hostCurrentWord = null;
+    let customWordBank = [];
+    let useCustomBank = false;
+
+    // =========================================================
+    // 3. AUDIO (TONE.JS PROCEDURAL)
+    // =========================================================
+    let synth = null;
+    function ensureAudio() {
+      if (!soundEnabled) return false;
+      try {
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.01, decay: 0.12, sustain: 0.1, release: 0.25 }
+          }).toDestination();
+          synth.volume.value = -10;
+        }
+        if (Tone.context.state !== 'running') {
+          Tone.start().catch(() => {});
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function playSfx(type) {
+      if (!ensureAudio()) return;
+      const now = Tone.now();
+      try {
+        if (type === 'click') synth.triggerAttackRelease('C5', '0.06', now);
+        else if (type === 'place') synth.triggerAttackRelease('E5', '0.08', now);
+        else if (type === 'remove') synth.triggerAttackRelease('A4', '0.06', now);
+        else if (type === 'shuffle') {
+          synth.triggerAttackRelease('D5', '0.05', now);
+          synth.triggerAttackRelease('F#5', '0.05', now + 0.06);
+        } else if (type === 'correct') {
+          synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '0.3', now);
+        } else if (type === 'wrong') {
+          synth.triggerAttackRelease('F3', '0.18', now);
+          synth.triggerAttackRelease('E3', '0.22', now + 0.1);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      showToast(soundEnabled ? 'Suara aktif' : 'Suara dibisukan');
+    }
+
+    function toggleFullscreen() {
+      const btn = document.getElementById('btn-fullscreen');
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().then(() => {
+          btn.textContent = '🗗';
+        }).catch(() => showToast('Mode layar penuh tidak didukung browser ini'));
+      } else {
+        document.exitFullscreen?.().then(() => {
+          btn.textContent = '⛶';
+        }).catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('btn-fullscreen');
+      if (btn) btn.textContent = document.fullscreenElement ? '🗗' : '⛶';
+    });
+
+    // =========================================================
+    // 4. UI HELPERS
+    // =========================================================
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2 rounded-full bg-[#092219]/95 border border-[#f5c451]/45 text-xs sm:text-sm font-bold text-[#ffe699] shadow-xl animate-pop';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2100);
+    }
+
+    function showScreen(id, displayMode = 'flex') {
+      const ids = [
+        'screen-menu', 'screen-join', 'screen-host-lobby', 'screen-host-live',
+        'screen-play', 'screen-student-wait', 'screen-round-result',
+        'screen-pause', 'screen-gameover', 'screen-podium'
+      ];
+      ids.forEach(s => {
+        const el = document.getElementById(s);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      if (id) {
+        const target = document.getElementById(id);
+        if (target) {
+          target.classList.remove('hidden');
+          target.classList.add(displayMode);
+        }
+      }
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      const btnId = document.getElementById('lang-id');
+      const btnEn = document.getElementById('lang-en');
+      if (lang === 'id') {
+        btnId.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-[#f5c451] text-[#1c1402] shadow cursor-pointer';
+        btnEn.className = 'px-4 py-2 rounded-xl text-xs font-bold text-[#cde2d7] hover:text-white cursor-pointer';
+      } else {
+        btnEn.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-[#f5c451] text-[#1c1402] shadow cursor-pointer';
+        btnId.className = 'px-4 py-2 rounded-xl text-xs font-bold text-[#cde2d7] hover:text-white cursor-pointer';
+      }
+      playSfx('click');
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================
+    // 5. THREE.JS 3D SCENE (TEMA GELAP & ELEGAN)
+    // =========================================================
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x061912, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0, 11.4);
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xd9f2e4, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xffe8b0, 1.25);
+    keyLight.position.set(5, 8, 10);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x2fb37f, 0.65);
+    rimLight.position.set(-7, -4, 6);
+    scene.add(rimLight);
+
+    // Moving golden shimmer light sweeping across hexagon bevels
+    const shimmerLight = new THREE.PointLight(0xffe082, 2.1, 14, 1.5);
+    shimmerLight.position.set(-4, 0.5, 2.6);
+    scene.add(shimmerLight);
+
+    const shimmerLight2 = new THREE.PointLight(0x3ce39e, 1.1, 12, 1.6);
+    shimmerLight2.position.set(4, -0.8, 2.2);
+    scene.add(shimmerLight2);
+
+    // Root Board Group (allows shake effect)
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    // Sleek rounded tablet-style frame with golden rim
+    function createRoundedRectShape(w, h, r) {
+      const s = new THREE.Shape();
+      const x = -w / 2, y = -h / 2;
+      s.moveTo(x + r, y);
+      s.lineTo(x + w - r, y);
+      s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r);
+      s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h);
+      s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r);
+      s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    const boardBackGeo = new THREE.ExtrudeGeometry(createRoundedRectShape(9.4, 5.5, 0.55), {
+      depth: 0.22,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      steps: 1,
+      bevelSize: 0.04,
+      bevelThickness: 0.04
+    });
+    boardBackGeo.center();
+    const boardBackMat = new THREE.MeshStandardMaterial({
+      color: 0x07100c,
+      roughness: 0.55,
+      metalness: 0.25
+    });
+    const boardBack = new THREE.Mesh(boardBackGeo, boardBackMat);
+    boardBack.position.set(0, 0, -0.42);
+    boardGroup.add(boardBack);
+
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0xf5c451,
+      roughness: 0.28,
+      metalness: 0.85
+    });
+    const bezelShape = createRoundedRectShape(9.62, 5.72, 0.62);
+    bezelShape.holes.push(createRoundedRectShape(9.44, 5.54, 0.56));
+    const bezelGeo = new THREE.ExtrudeGeometry(bezelShape, {
+      depth: 0.26,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: 0.02,
+      bevelThickness: 0.02
+    });
+    bezelGeo.center();
+    const bezelMesh = new THREE.Mesh(bezelGeo, frameMat);
+    bezelMesh.position.set(0, 0, -0.41);
+    boardGroup.add(bezelMesh);
+
+    const bottomBar = new THREE.Object3D();
+    boardGroup.add(bottomBar);
+
+    // Hexagon Geometry with normalized 0-1 UVs so letters render centered
+    function createHexGeometry(radius = 0.56, depth = 0.22) {
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i - Math.PI / 6;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.03,
+        bevelThickness: 0.03
+      });
+      geo.center();
+
+      // Normalize UVs to 0-1 range for crisp centered letters
+      geo.computeBoundingBox();
+      const bbox = geo.boundingBox;
+      const sizeX = bbox.max.x - bbox.min.x || 1;
+      const sizeY = bbox.max.y - bbox.min.y || 1;
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        uv.setXY(i, (x - bbox.min.x) / sizeX, (y - bbox.min.y) / sizeY);
+      }
+      uv.needsUpdate = true;
+      return geo;
+    }
+
+    function createTileTexture(letter, variant = 'normal') {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 256, 256);
+      if (variant === 'hint') {
+        grad.addColorStop(0, '#ffe38c');
+        grad.addColorStop(1, '#c98e18');
+      } else if (variant === 'slot') {
+        grad.addColorStop(0, '#0a1511');
+        grad.addColorStop(1, '#060d0a');
+      } else {
+        grad.addColorStop(0, '#2e7e61');
+        grad.addColorStop(1, '#1d5944');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = variant === 'slot' ? 'rgba(245,196,81,0.88)' : 'rgba(180,235,212,0.28)';
+      ctx.lineWidth = variant === 'slot' ? 7 : 5;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i - Math.PI / 6;
+        const px = 128 + Math.cos(a) * 108;
+        const py = 128 + Math.sin(a) * 108;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      if (letter) {
+        ctx.font = 'bold 126px Fredoka, Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = variant === 'hint' ? '#1c1402' : '#ffffff';
+        ctx.shadowColor = 'rgba(0,0,0,0.32)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 3;
+        ctx.fillText(letter, 128, 134);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    const tileGeo = createHexGeometry(0.56, 0.22);
+    const slotGeo = createHexGeometry(0.58, 0.08);
+    const tileSideMat = new THREE.MeshStandardMaterial({
+      color: 0xd9a32f,
+      roughness: 0.22,
+      metalness: 0.85,
+      emissive: 0x3b2805,
+      emissiveIntensity: 0.25
+    });
+
+    // Thin glowing hex ring outline for moving light pulse on each hexagon
+    function createHexOutlineGeometry(innerR = 0.56, outerR = 0.62) {
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i - Math.PI / 6;
+        const x = Math.cos(angle) * outerR;
+        const y = Math.sin(angle) * outerR;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      shape.closePath();
+
+      const hole = new THREE.Path();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i - Math.PI / 6;
+        const x = Math.cos(angle) * innerR;
+        const y = Math.sin(angle) * innerR;
+        if (i === 0) hole.moveTo(x, y);
+        else hole.lineTo(x, y);
+      }
+      hole.closePath();
+      shape.holes.push(hole);
+
+      return new THREE.ShapeGeometry(shape);
+    }
+
+    const slotGlowGeo = createHexOutlineGeometry(0.56, 0.62);
+    const tileGlowGeo = createHexOutlineGeometry(0.54, 0.60);
+
+    // 3D Calm Bee in top-right corner (warna klasik kuning & hitam)
+    const beeGroup = new THREE.Group();
+    const beeBodyMat = new THREE.MeshStandardMaterial({
+      color: 0xffcc00,
+      roughness: 0.35,
+      metalness: 0.15,
+      emissive: 0x4d3800,
+      emissiveIntensity: 0.22
+    });
+    const beeStripeMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.45,
+      metalness: 0.15
+    });
+    const beeWingMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.15,
+      transparent: true,
+      opacity: 0.58,
+      roughness: 0.12,
+      side: THREE.DoubleSide
+    });
+
+    const beeAura = new THREE.PointLight(0xffd66b, 0.9, 3.2);
+    beeAura.position.set(0, 0, 0.35);
+    beeGroup.add(beeAura);
+
+    const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), beeBodyMat);
+    bodyMesh.scale.set(1.35, 0.92, 0.92);
+    beeGroup.add(bodyMesh);
+
+    const stripe1 = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.04, 8, 20), beeStripeMat);
+    stripe1.rotation.y = Math.PI / 2;
+    stripe1.position.x = -0.05;
+    const stripe2 = stripe1.clone();
+    stripe2.position.x = 0.12;
+    stripe2.scale.setScalar(0.88);
+    beeGroup.add(stripe1, stripe2);
+
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), beeStripeMat);
+    headMesh.position.set(-0.34, 0.04, 0);
+    beeGroup.add(headMesh);
+
+    const eyeGeo = new THREE.SphereGeometry(0.032, 8, 8);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeL.position.set(-0.44, 0.09, 0.08);
+    const eyeR = eyeL.clone();
+    eyeR.position.z = -0.08;
+    beeGroup.add(eyeL, eyeR);
+
+    const wingGeo = new THREE.CircleGeometry(0.2, 14);
+    const wingL = new THREE.Mesh(wingGeo, beeWingMat);
+    wingL.position.set(0.02, 0.25, 0.14);
+    wingL.scale.set(1.3, 0.75, 1);
+    const wingR = wingL.clone();
+    wingR.position.z = -0.14;
+    beeGroup.add(wingL, wingR);
+
+    beeGroup.position.set(4.1, 2.2, 1.2);
+    scene.add(beeGroup);
+
+    // 3D Confetti Particles
+    const confettiParticles = [];
+    const confettiGeo = new THREE.BoxGeometry(0.14, 0.14, 0.03);
+    const confettiColors = [0xf5c451, 0xffe699, 0x2ecc71, 0x1abc9c, 0xffffff];
+
+    function spawnConfetti() {
+      for (let i = 0; i < 48; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: confettiColors[i % confettiColors.length],
+          roughness: 0.3,
+          metalness: 0.5
+        });
+        const mesh = new THREE.Mesh(confettiGeo, mat);
+        mesh.position.set((Math.random() - 0.5) * 2.5, 0.8 + Math.random() * 0.6, 0.8);
+        scene.add(mesh);
+        confettiParticles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 0.24,
+          vy: 0.12 + Math.random() * 0.18,
+          vz: (Math.random() - 0.5) * 0.14,
+          rx: (Math.random() - 0.5) * 0.25,
+          ry: (Math.random() - 0.5) * 0.25,
+          life: 1.0
+        });
+      }
+    }
+
+    // Board shake state
+    let shakeTimer = 0;
+    function triggerShake() {
+      shakeTimer = 0.42;
+    }
+
+    // =========================================================
+    // 6. TILE & SLOT MANAGEMENT
+    // =========================================================
+    let slotObjects = [];
+    let tileObjects = [];
+    let draggingTile = null;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.35);
+    const dragOffset = new THREE.Vector3();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function clearBoardObjects() {
+      slotObjects.forEach(s => boardGroup.remove(s.mesh));
+      tileObjects.forEach(t => boardGroup.remove(t.mesh));
+      slotObjects = [];
+      tileObjects = [];
+      draggingTile = null;
+    }
+
+    function getSpacingForLength(len) {
+      if (len <= 5) return 1.38;
+      if (len <= 7) return 1.24;
+      return 1.08;
+    }
+
+    function getRowPositions(len, yPos) {
+      const spacing = getSpacingForLength(len);
+      const startX = -((len - 1) * spacing) / 2;
+      const positions = [];
+      for (let i = 0; i < len; i++) {
+        positions.push(new THREE.Vector3(startX + i * spacing, yPos, 0));
+      }
+      return positions;
+    }
+
+    function setupRoundTiles(word, forcedScrambled = null) {
+      clearBoardObjects();
+      const letters = word.split('');
+      let scrambled = forcedScrambled ? [...forcedScrambled] : shuffleArray(letters);
+      if (!forcedScrambled && scrambled.join('') === word && letters.length > 1) {
+        scrambled = shuffleArray(letters);
+      }
+
+      const scale = letters.length <= 6 ? 1.0 : (letters.length <= 8 ? 0.88 : 0.78);
+      const slotPosList = getRowPositions(letters.length, 1.32);
+      const trayPosList = getRowPositions(letters.length, -1.25);
+
+      const neededWidth = Math.max(8.2, letters.length * getSpacingForLength(letters.length) + 1.8);
+      boardBack.scale.x = neededWidth / 9.4;
+      bezelMesh.scale.x = neededWidth / 9.4;
+      bottomBar.scale.x = neededWidth / 9.6;
+
+      // Create Slots (Top Row)
+      slotPosList.forEach((pos, idx) => {
+        const faceTex = createTileTexture('', 'slot');
+        const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.6, metalness: 0.2 });
+        const mesh = new THREE.Mesh(slotGeo, [faceMat, tileSideMat]);
+        mesh.position.set(pos.x, pos.y, -0.18);
+        mesh.scale.setScalar(scale);
+
+        const glowMat = new THREE.MeshBasicMaterial({
+          color: 0xf5c451,
+          transparent: true,
+          opacity: 0.35,
+          side: THREE.DoubleSide
+        });
+        const glowRing = new THREE.Mesh(slotGlowGeo, glowMat);
+        glowRing.position.z = 0.09;
+        mesh.add(glowRing);
+
+        boardGroup.add(mesh);
+        slotObjects.push({ index: idx, mesh, glowMat, homePos: pos.clone(), tile: null });
+      });
+
+      // Create Draggable Letter Tiles (Bottom Row)
+      scrambled.forEach((char, idx) => {
+        const faceTex = createTileTexture(char, 'normal');
+        const faceMat = new THREE.MeshStandardMaterial({
+          map: faceTex,
+          roughness: 0.28,
+          metalness: 0.22,
+          emissive: 0x0d3b2b,
+          emissiveIntensity: 0.2
+        });
+        const mesh = new THREE.Mesh(tileGeo, [faceMat, tileSideMat]);
+        mesh.position.set(trayPosList[idx].x, trayPosList[idx].y, 0.12);
+        mesh.scale.setScalar(scale);
+
+        const glowMat = new THREE.MeshBasicMaterial({
+          color: 0xffe699,
+          transparent: true,
+          opacity: 0.28,
+          side: THREE.DoubleSide
+        });
+        const glowRing = new THREE.Mesh(tileGlowGeo, glowMat);
+        glowRing.position.z = 0.16;
+        mesh.add(glowRing);
+
+        boardGroup.add(mesh);
+        const tile = {
+          id: idx,
+          letter: char,
+          mesh,
+          faceMat,
+          glowMat,
+          homePos: trayPosList[idx].clone(),
+          targetPos: trayPosList[idx].clone(),
+          slotIndex: -1,
+          locked: false
+        };
+        mesh.userData = { tile };
+        tileObjects.push(tile);
+      });
+    }
+
+    function placeTileInSlot(tile, slotIdx) {
+      const slot = slotObjects[slotIdx];
+      if (!slot || tile.locked) return;
+
+      if (tile.slotIndex !== -1) {
+        slotObjects[tile.slotIndex].tile = null;
+      }
+      if (slot.tile && slot.tile !== tile) {
+        const old = slot.tile;
+        if (old.locked) return;
+        old.slotIndex = -1;
+        old.targetPos.set(old.homePos.x, old.homePos.y, 0.12);
+      }
+
+      slot.tile = tile;
+      tile.slotIndex = slotIdx;
+      tile.targetPos.set(slot.homePos.x, slot.homePos.y, 0.16);
+      playSfx('place');
+      checkWordComplete();
+    }
+
+    function returnTileToTray(tile) {
+      if (!tile || tile.locked) return;
+      if (tile.slotIndex !== -1) {
+        slotObjects[tile.slotIndex].tile = null;
+        tile.slotIndex = -1;
+      }
+      tile.targetPos.set(tile.homePos.x, tile.homePos.y, 0.12);
+      playSfx('remove');
+    }
+
+    function checkWordComplete() {
+      if (isRoundTransitioning || !currentItem) return;
+      if (slotObjects.some(s => !s.tile)) return;
+
+      const guess = slotObjects.map(s => s.tile.letter).join('');
+      if (guess === currentItem.word) {
+        isRoundTransitioning = true;
+        streak++;
+        wordsSolved++;
+        const bonus = Math.max(10, timeLeft * 5) + streak * 25;
+        score += 100 + bonus;
+        updateHUD();
+        playSfx('correct');
+        spawnConfetti();
+        showToast(`BENAR! +${100 + bonus} poin 🎉`);
+
+        if (gameMode === 'player') {
+          sendMPMessage({
+            type: 'SUBMIT_ANSWER',
+            roomCode,
+            playerId,
+            playerName,
+            score,
+            wordsSolved,
+            streak,
+            round
+          });
+          setTimeout(() => {
+            showToast('Menunggu guru melanjutkan ronde...');
+          }, 900);
+        } else {
+          setTimeout(() => {
+            round++;
+            loadNextSoloRound();
+          }, 1100);
+        }
+      } else {
+        streak = 0;
+        updateHUD();
+        playSfx('wrong');
+        triggerShake();
+        showToast('Belum tepat, coba susun ulang!');
+      }
+    }
+
+    function useHint() {
+      if (gameMode !== 'solo' && gameMode !== 'player') return;
+      if (isPaused || isRoundTransitioning || !currentItem) return;
+      const targetWord = currentItem.word;
+
+      for (let i = 0; i < targetWord.length; i++) {
+        const slot = slotObjects[i];
+        const needed = targetWord[i];
+        if (slot.tile && slot.tile.letter === needed && slot.tile.locked) continue;
+
+        const candidate = tileObjects.find(t => !t.locked && t.letter === needed && t.slotIndex !== i);
+        if (candidate) {
+          if (slot.tile && !slot.tile.locked) returnTileToTray(slot.tile);
+          placeTileInSlot(candidate, i);
+          candidate.locked = true;
+          candidate.faceMat.map = createTileTexture(candidate.letter, 'hint');
+          candidate.faceMat.needsUpdate = true;
+          score = Math.max(0, score - 25);
+          updateHUD();
+          showToast(`Petunjuk: huruf "${needed}" (-25 poin)`);
+          return;
+        }
+      }
+    }
+
+    function shuffleTiles() {
+      if (isPaused || isRoundTransitioning) return;
+      const trayTiles = tileObjects.filter(t => t.slotIndex === -1);
+      if (trayTiles.length <= 1) return;
+      const positions = shuffleArray(trayTiles.map(t => t.homePos.clone()));
+      trayTiles.forEach((t, idx) => {
+        t.homePos.copy(positions[idx]);
+        t.targetPos.set(t.homePos.x, t.homePos.y, 0.12);
+      });
+      playSfx('shuffle');
+    }
+
+    function clearAnswer() {
+      if (isPaused || isRoundTransitioning) return;
+      tileObjects.forEach(t => {
+        if (!t.locked && t.slotIndex !== -1) {
+          slotObjects[t.slotIndex].tile = null;
+          t.slotIndex = -1;
+          t.targetPos.set(t.homePos.x, t.homePos.y, 0.12);
+        }
+      });
+      playSfx('remove');
+    }
+
+    // =========================================================
+    // 7. POINTER & KEYBOARD INPUT
+    // =========================================================
+    function updatePointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      return { x: clientX, y: clientY };
+    }
+
+    function onPointerDown(e) {
+      if (gameMode !== 'solo' && gameMode !== 'player') return;
+      if (isPaused || isRoundTransitioning) return;
+      const p = updatePointer(e);
+      pointerDownPos = p;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(tileObjects.map(t => t.mesh), false);
+      if (hits.length > 0) {
+        const tile = hits[0].object.userData.tile;
+        if (tile && !tile.locked) {
+          draggingTile = tile;
+          const intersectPoint = new THREE.Vector3();
+          raycaster.ray.intersectPlane(dragPlane, intersectPoint);
+          dragOffset.copy(tile.mesh.position).sub(intersectPoint);
+          tile.mesh.position.z = 0.55;
+        }
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!draggingTile) return;
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const intersectPoint = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(dragPlane, intersectPoint)) {
+        draggingTile.mesh.position.x = intersectPoint.x + dragOffset.x;
+        draggingTile.mesh.position.y = intersectPoint.y + dragOffset.y;
+        draggingTile.mesh.position.z = 0.55;
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!draggingTile) return;
+      const tile = draggingTile;
+      draggingTile = null;
+
+      const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+      const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+      const distMoved = Math.hypot(clientX - pointerDownPos.x, clientY - pointerDownPos.y);
+
+      if (distMoved < 10) {
+        if (tile.slotIndex !== -1) {
+          returnTileToTray(tile);
+        } else {
+          const emptySlot = slotObjects.find(s => !s.tile);
+          if (emptySlot) placeTileInSlot(tile, emptySlot.index);
+        }
+        return;
+      }
+
+      let bestSlot = null;
+      let bestDist = 0.95;
+      slotObjects.forEach(s => {
+        const d = Math.hypot(tile.mesh.position.x - s.homePos.x, tile.mesh.position.y - s.homePos.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestSlot = s;
+        }
+      });
+
+      if (bestSlot) placeTileInSlot(tile, bestSlot.index);
+      else returnTileToTray(tile);
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+    window.addEventListener('touchmove', onPointerMove, { passive: true });
+    window.addEventListener('touchend', onPointerUp);
+
+    window.addEventListener('keydown', (e) => {
+      if (gameMode !== 'solo' && gameMode !== 'player') return;
+      if (isPaused || isRoundTransitioning) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      const key = e.key.toUpperCase();
+      if (key === 'BACKSPACE') {
+        e.preventDefault();
+        for (let i = slotObjects.length - 1; i >= 0; i--) {
+          if (slotObjects[i].tile && !slotObjects[i].tile.locked) {
+            returnTileToTray(slotObjects[i].tile);
+            break;
+          }
+        }
+      } else if (key === ' ') {
+        e.preventDefault();
+        shuffleTiles();
+      } else if (key === 'ESCAPE') {
+        clearAnswer();
+      } else if (/^[A-Z]$/.test(key)) {
+        const emptySlot = slotObjects.find(s => !s.tile);
+        if (!emptySlot) return;
+        const candidate = tileObjects.find(t => !t.locked && t.slotIndex === -1 && t.letter === key);
+        if (candidate) placeTileInSlot(candidate, emptySlot.index);
+      }
+    });
+
+    // =========================================================
+    // 8. SOLO MODE FLOW
+    // =========================================================
+    function startSoloGame() {
+      gameMode = 'solo';
+      wordDeck = shuffleArray(WORD_BANKS[currentLang]);
+      round = 1;
+      score = 0;
+      streak = 0;
+      wordsSolved = 0;
+      isPaused = false;
+      isRoundTransitioning = false;
+      document.getElementById('hud-room-badge').classList.add('hidden');
+      showScreen('screen-play', 'flex');
+      boardGroup.visible = true;
+      loadNextSoloRound();
+    }
+
+    function loadNextSoloRound() {
+      if (wordDeck.length === 0) {
+        triggerGameOver();
+        return;
+      }
+      isRoundTransitioning = false;
+      currentItem = wordDeck.pop();
+      timeLeft = 30;
+      updateHUD();
+      setupRoundTiles(currentItem.word);
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (isPaused || isRoundTransitioning) return;
+        timeLeft--;
+        document.getElementById('hud-timer').textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          triggerGameOver();
+        }
+      }, 1000);
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-round').textContent = round;
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-streak').textContent = streak;
+      document.getElementById('hud-timer').textContent = timeLeft;
+      if (currentItem) {
+        document.getElementById('hud-category').textContent = currentItem.category;
+        document.getElementById('hud-clue').textContent = currentItem.clue;
+        const len = currentItem.word.length;
+        const pill = document.getElementById('hud-letter-pill');
+        const label = document.getElementById('hud-drag-label');
+        if (pill) pill.textContent = currentLang === 'en' ? `${len} letters` : `${len} huruf`;
+        if (label) label.textContent = currentLang === 'en' ? 'Drag Tiles Into Order' : 'Susun Huruf ke Dalam Kotak';
+      }
+    }
+
+    function togglePause() {
+      if (gameMode !== 'solo' && gameMode !== 'player') return;
+      isPaused = !isPaused;
+      const pauseEl = document.getElementById('screen-pause');
+      if (isPaused) {
+        pauseEl.classList.remove('hidden');
+        pauseEl.classList.add('flex');
+      } else {
+        pauseEl.classList.add('hidden');
+        pauseEl.classList.remove('flex');
+      }
+    }
+
+    function triggerGameOver() {
+      clearInterval(timerInterval);
+      isRoundTransitioning = true;
+      document.getElementById('go-score').textContent = score;
+      document.getElementById('go-words').textContent = wordsSolved;
+      showScreen('screen-gameover', 'flex');
+    }
+
+    function confirmBackToMenu() {
+      backToMenu();
+    }
+
+    function backToMenu() {
+      clearInterval(timerInterval);
+      clearInterval(hostTimerInterval);
+      clearBoardObjects();
+      gameMode = 'menu';
+      isPaused = false;
+      boardGroup.visible = false;
+      document.getElementById('screen-pause').classList.add('hidden');
+      document.getElementById('screen-round-result').classList.add('hidden');
+      showScreen('screen-menu', 'flex');
+    }
+
+    // =========================================================
+    // 9. MULTIPLAYER (HOST LIVE & SISWA)
+    // =========================================================
+    function sendMPMessage(payload) {
+      if (mpChannel) mpChannel.postMessage(payload);
+    }
+
+    function createHostRoom() {
+      clearInterval(timerInterval);
+      clearInterval(hostTimerInterval);
+      clearBoardObjects();
+      boardGroup.visible = false;
+      gameMode = 'host';
+      roomCode = 'LK' + Math.floor(100 + Math.random() * 900);
+      hostPlayers = {};
+      document.getElementById('host-room-code').textContent = roomCode;
+      document.getElementById('live-room-code').textContent = roomCode;
+      updateCustomBankBadge();
+      renderHostLobbyPlayers();
+      showScreen('screen-host-lobby', 'flex');
+      playSfx('click');
+    }
+
+    function leaveHostToMenu() {
+      clearInterval(hostTimerInterval);
+      backToMenu();
+    }
+
+    function copyRoomCode() {
+      const temp = document.createElement('input');
+      temp.value = roomCode;
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      temp.remove();
+      showToast(`Kode ${roomCode} berhasil disalin!`);
+    }
+
+    function addDemoBots() {
+      const names = ['Alya', 'Bima', 'Citra', 'Daffa', 'Eka', 'Faris'];
+      names.slice(0, 3).forEach((name, idx) => {
+        const id = 'bot_' + idx + '_' + Date.now();
+        hostPlayers[id] = { id, name, score: 0, wordsSolved: 0, streak: 0, answeredRound: 0, isBot: true };
+      });
+      renderHostLobbyPlayers();
+      showToast('Pemain demo ditambahkan!');
+    }
+
+    function renderHostLobbyPlayers() {
+      const list = Object.values(hostPlayers);
+      document.getElementById('host-lobby-count').textContent = list.length;
+      const box = document.getElementById('host-lobby-players');
+      if (list.length === 0) {
+        box.innerHTML = `<div class="w-full text-center py-8 text-sm text-[#739685]">Menunggu pemain bergabung...</div>`;
+        return;
+      }
+      box.innerHTML = list.map(p => `
+        <span class="px-3.5 py-2 rounded-xl bg-[#103527] border border-[#f5c451]/35 text-sm font-bold text-[#ffe699] flex items-center gap-1.5">
+          <span>🐝</span> ${p.name}
+        </span>
+      `).join('');
+    }
+
+    function setHostRounds(n) {
+      selectedHostRounds = n;
+      document.querySelectorAll('.host-round-btn').forEach(btn => {
+        const isActive = Number(btn.dataset.rounds) === n;
+        btn.className = isActive
+          ? 'host-round-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#f5c451] text-[#1a1302] shadow cursor-pointer'
+          : 'host-round-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#103024] text-[#d4e8dd] border border-[#f5c451]/25 cursor-pointer';
+      });
+    }
+
+    function setHostDuration(sec) {
+      selectedHostDuration = sec;
+      document.querySelectorAll('.host-duration-btn').forEach(btn => {
+        const isActive = Number(btn.dataset.duration) === sec;
+        btn.className = isActive
+          ? 'host-duration-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#f5c451] text-[#1a1302] shadow cursor-pointer'
+          : 'host-duration-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-[#103024] text-[#d4e8dd] border border-[#f5c451]/25 cursor-pointer';
+      });
+    }
+
+    function openCustomWordModal() {
+      renderCustomWordList();
+      const modal = document.getElementById('screen-custom-words');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCustomWordModal(applyCustom) {
+      if (applyCustom === true) {
+        if (customWordBank.length > 0) {
+          useCustomBank = true;
+          showToast(`Paket kustom aktif (${customWordBank.length} soal)!`);
+        } else {
+          useCustomBank = false;
+          showToast('Belum ada soal kustom, memakai bank bawaan.');
+        }
+      } else if (applyCustom === false) {
+        useCustomBank = false;
+        showToast('Beralih ke Bank Kata Bawaan.');
+      }
+      updateCustomBankBadge();
+      const modal = document.getElementById('screen-custom-words');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addCustomWord() {
+      const wordInput = document.getElementById('cw-word');
+      const catInput = document.getElementById('cw-category');
+      const clueInput = document.getElementById('cw-clue');
+      const cleanWord = wordInput.value.trim().toUpperCase().replace(/[^A-Z]/g, '');
+      const cleanCat = catInput.value.trim() || 'Materi Guru';
+      const cleanClue = clueInput.value.trim();
+
+      if (cleanWord.length < 3) {
+        showToast('Kata minimal 3 huruf (A–Z)!');
+        return;
+      }
+      if (!cleanClue) {
+        showToast('Petunjuk soal wajib diisi!');
+        return;
+      }
+      customWordBank.push({ word: cleanWord, category: cleanCat, clue: cleanClue });
+      wordInput.value = '';
+      clueInput.value = '';
+      wordInput.focus();
+      renderCustomWordList();
+      showToast(`"${cleanWord}" ditambahkan!`);
+    }
+
+    function removeCustomWord(idx) {
+      customWordBank.splice(idx, 1);
+      renderCustomWordList();
+    }
+
+    function clearCustomWords() {
+      customWordBank = [];
+      useCustomBank = false;
+      renderCustomWordList();
+      updateCustomBankBadge();
+    }
+
+    function renderCustomWordList() {
+      document.getElementById('cw-count').textContent = customWordBank.length;
+      const box = document.getElementById('cw-list');
+      if (customWordBank.length === 0) {
+        box.innerHTML = `<div class="text-center py-8 text-xs text-[#739685]">Belum ada soal kustom. Tambahkan kata di atas.</div>`;
+        return;
+      }
+      box.innerHTML = customWordBank.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#071812] border border-[#f5c451]/20">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-sm text-[#ffe699] tracking-wider">${item.word}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#133b2c] text-[#a5c6b6] font-bold">${item.category}</span>
+            </div>
+            <div class="text-[11px] text-[#cde2d7]/80 truncate">${item.clue}</div>
+          </div>
+          <button onclick="removeCustomWord(${idx})" class="w-7 h-7 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-200 text-xs font-bold shrink-0 cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function updateCustomBankBadge() {
+      const badge = document.getElementById('host-bank-badge');
+      if (!badge) return;
+      if (useCustomBank && customWordBank.length > 0) {
+        badge.innerHTML = `✨ Paket Kustom (${customWordBank.length} soal)`;
+        badge.className = 'inline-block px-3 py-1 rounded-full bg-[#f5c451]/20 border border-[#f5c451]/50 text-[11px] font-bold text-[#ffe699]';
+      } else {
+        badge.innerHTML = '📚 Bank Kata Bawaan';
+        badge.className = 'inline-block px-3 py-1 rounded-full bg-[#133b2c] border border-[#f5c451]/30 text-[11px] font-bold text-[#cde2d7]';
+      }
+    }
+
+    function startHostGame() {
+      if (Object.keys(hostPlayers).length === 0) addDemoBots();
+      const activeBank = (useCustomBank && customWordBank.length > 0)
+        ? customWordBank
+        : WORD_BANKS[currentLang];
+      wordDeck = shuffleArray(activeBank);
+      hostTotalRounds = Math.min(selectedHostRounds, wordDeck.length);
+      hostRoundIndex = 0;
+      document.getElementById('live-round-total').textContent = hostTotalRounds;
+      showScreen('screen-host-live', 'flex');
+      launchHostRound();
+    }
+
+    function launchHostRound() {
+      hostRoundIndex++;
+      if (hostRoundIndex > hostTotalRounds || wordDeck.length === 0) {
+        hostEndGame();
+        return;
+      }
+
+      hostCurrentWord = wordDeck.pop();
+      const scrambled = shuffleArray(hostCurrentWord.word.split(''));
+
+      document.getElementById('live-round-current').textContent = hostRoundIndex;
+      document.getElementById('live-category').textContent = hostCurrentWord.category;
+      document.getElementById('live-clue').textContent = hostCurrentWord.clue;
+      document.getElementById('live-letter-count').textContent = hostCurrentWord.word.length;
+      document.getElementById('live-answer-box').classList.add('hidden');
+      document.getElementById('live-hex-preview').innerHTML = scrambled.map(ch => `
+        <div class="hex-badge w-14 h-16 sm:w-16 sm:h-[72px] bg-gradient-to-b from-[#2c8462] to-[#113d2d] flex items-center justify-center font-display text-2xl sm:text-3xl font-bold text-[#fff7dc] shadow-lg">
+          ${ch}
+        </div>
+      `).join('');
+
+      sendMPMessage({
+        type: 'NEW_ROUND',
+        roomCode,
+        round: hostRoundIndex,
+        item: hostCurrentWord,
+        scrambled,
+        duration: selectedHostDuration
+      });
+
+      hostTimer = selectedHostDuration;
+      document.getElementById('live-timer').textContent = hostTimer;
+      updateHostLeaderboard();
+
+      clearInterval(hostTimerInterval);
+      hostTimerInterval = setInterval(() => {
+        hostTimer--;
+        document.getElementById('live-timer').textContent = hostTimer;
+
+        Object.values(hostPlayers).forEach(p => {
+          if (p.isBot && p.answeredRound < hostRoundIndex && Math.random() < 0.14) {
+            p.answeredRound = hostRoundIndex;
+            p.score += 120 + hostTimer * 4;
+            p.wordsSolved++;
+            p.streak++;
+            updateHostLeaderboard();
+          }
+        });
+
+        if (hostTimer <= 0) {
+          clearInterval(hostTimerInterval);
+          hostRevealAnswer();
+        }
+      }, 1000);
+    }
+
+    function updateHostLeaderboard() {
+      const players = Object.values(hostPlayers).sort((a, b) => b.score - a.score);
+      const answered = players.filter(p => p.answeredRound === hostRoundIndex).length;
+      document.getElementById('live-answered-count').textContent = answered;
+      document.getElementById('live-total-players').textContent = players.length;
+
+      document.getElementById('live-leaderboard').innerHTML = players.map((p, idx) => `
+        <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#071812] border ${idx === 0 ? 'border-[#f5c451]/60' : 'border-[#f5c451]/15'}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="font-display font-bold text-sm ${idx === 0 ? 'text-[#ffe699]' : 'text-[#8ab09d]'} w-5">${idx + 1}.</span>
+            <span class="font-bold text-sm truncate">${p.name}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${p.answeredRound === hostRoundIndex ? '<span class="text-xs">✅</span>' : ''}
+            <span class="font-display font-bold text-[#ffe699]">${p.score}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function hostRevealAnswer() {
+      clearInterval(hostTimerInterval);
+      if (!hostCurrentWord) return;
+      document.getElementById('live-answer-word').textContent = hostCurrentWord.word;
+      document.getElementById('live-answer-box').classList.remove('hidden');
+      const rankings = Object.values(hostPlayers).sort((a, b) => b.score - a.score);
+      sendMPMessage({
+        type: 'REVEAL_ANSWER',
+        roomCode,
+        word: hostCurrentWord.word,
+        rankings
+      });
+      playSfx('correct');
+    }
+
+    function hostNextRound() {
+      launchHostRound();
+    }
+
+    function hostEndGame() {
+      clearInterval(hostTimerInterval);
+      const rankings = Object.values(hostPlayers).sort((a, b) => b.score - a.score);
+      sendMPMessage({ type: 'GAME_END', roomCode, rankings });
+      renderPodium(rankings);
+      showScreen('screen-podium', 'flex');
+      spawnConfetti();
+      playSfx('correct');
+    }
+
+    function renderPodium(rankings) {
+      const top3 = [rankings[1], rankings[0], rankings[2]];
+      const heights = ['h-28', 'h-36', 'h-20'];
+      const medals = ['🥈', '👑', '🥉'];
+      const bg = [
+        'from-slate-300/30 to-slate-500/20 border-slate-300/50',
+        'from-[#ffe28a]/40 to-[#c98b16]/30 border-[#f5c451]',
+        'from-amber-600/35 to-amber-800/20 border-amber-500/50'
+      ];
+
+      document.getElementById('podium-stage').innerHTML = top3.map((p, i) => {
+        if (!p) return `<div class="w-24 sm:w-28"></div>`;
+        return `
+          <div class="flex flex-col items-center w-24 sm:w-32">
+            <div class="text-2xl sm:text-3xl mb-1">${medals[i]}</div>
+            <div class="font-bold text-sm truncate w-full mb-1">${p.name}</div>
+            <div class="text-xs font-bold text-[#ffe699] mb-2">${p.score} poin</div>
+            <div class="w-full ${heights[i]} rounded-t-2xl bg-gradient-to-b ${bg[i]} border flex items-center justify-center font-display text-2xl font-bold">
+              ${i === 0 ? 2 : i === 1 ? 1 : 3}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const rest = rankings.slice(3);
+      document.getElementById('podium-rest').innerHTML = rest.map((p, idx) => `
+        <div class="flex items-center justify-between px-4 py-2 rounded-xl bg-[#071812] border border-[#f5c451]/15 text-sm">
+          <span><strong class="text-[#9dc0af] mr-2">${idx + 4}.</strong>${p.name}</span>
+          <span class="font-display font-bold text-[#ffe699]">${p.score}</span>
+        </div>
+      `).join('');
+    }
+
+    // Student Join Flow
+    function openJoinModal() {
+      showScreen('screen-join', 'flex');
+      playSfx('click');
+    }
+
+    function joinRoomAsPlayer() {
+      const name = document.getElementById('join-name').value.trim();
+      const code = document.getElementById('join-code').value.trim().toUpperCase();
+      if (!name || !code) {
+        showToast('Isi nama siswa dan kode ruang!');
+        return;
+      }
+      playerName = name;
+      roomCode = code;
+      gameMode = 'player';
+      score = 0;
+      streak = 0;
+      wordsSolved = 0;
+      document.getElementById('wait-room-code').textContent = roomCode;
+      document.getElementById('wait-player-name').textContent = playerName;
+      showScreen('screen-student-wait', 'flex');
+      sendMPMessage({ type: 'PLAYER_JOIN', roomCode, playerId, playerName });
+    }
+
+    if (mpChannel) {
+      mpChannel.onmessage = (event) => {
+        const msg = event.data;
+        if (!msg || msg.roomCode !== roomCode) return;
+
+        if (gameMode === 'host') {
+          if (msg.type === 'PLAYER_JOIN') {
+            hostPlayers[msg.playerId] = {
+              id: msg.playerId, name: msg.playerName,
+              score: 0, wordsSolved: 0, streak: 0, answeredRound: 0, isBot: false
+            };
+            renderHostLobbyPlayers();
+            updateHostLeaderboard();
+          } else if (msg.type === 'SUBMIT_ANSWER') {
+            if (!hostPlayers[msg.playerId]) {
+              hostPlayers[msg.playerId] = { id: msg.playerId, name: msg.playerName, score: 0, wordsSolved: 0, streak: 0, answeredRound: 0, isBot: false };
+            }
+            const p = hostPlayers[msg.playerId];
+            p.score = msg.score;
+            p.wordsSolved = msg.wordsSolved;
+            p.streak = msg.streak;
+            p.answeredRound = msg.round;
+            updateHostLeaderboard();
+          }
+        } else if (gameMode === 'player') {
+          if (msg.type === 'NEW_ROUND') {
+            document.getElementById('screen-round-result').classList.add('hidden');
+            round = msg.round;
+            currentItem = msg.item;
+            isRoundTransitioning = false;
+            timeLeft = msg.duration || 30;
+            document.getElementById('hud-room-badge').classList.remove('hidden');
+            document.getElementById('hud-room-code').textContent = roomCode;
+            showScreen('screen-play', 'flex');
+            boardGroup.visible = true;
+            updateHUD();
+            setupRoundTiles(currentItem.word, msg.scrambled);
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+              if (timeLeft > 0) {
+                timeLeft--;
+                document.getElementById('hud-timer').textContent = timeLeft;
+              }
+            }, 1000);
+          } else if (msg.type === 'REVEAL_ANSWER') {
+            clearInterval(timerInterval);
+            isRoundTransitioning = true;
+            document.getElementById('rr-word').textContent = msg.word;
+            const myRankIdx = (msg.rankings || []).findIndex(r => r.id === playerId);
+            document.getElementById('rr-rank').textContent = myRankIdx >= 0
+              ? `Peringkat sementara kamu: #${myRankIdx + 1} (${score} poin)`
+              : 'Menunggu ronde berikutnya...';
+            const rr = document.getElementById('screen-round-result');
+            rr.classList.remove('hidden');
+            rr.classList.add('flex');
+          } else if (msg.type === 'GAME_END') {
+            clearInterval(timerInterval);
+            document.getElementById('screen-round-result').classList.add('hidden');
+            boardGroup.visible = false;
+            renderPodium(msg.rankings || []);
+            showScreen('screen-podium', 'flex');
+            spawnConfetti();
+          }
+        }
+      };
+    }
+
+    // =========================================================
+    // 10. RESPONSIVE RESIZE & ANIMATION LOOP
+    // =========================================================
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+
+      if (camera.aspect < 0.72) camera.position.z = 17.5;
+      else if (camera.aspect < 1.0) camera.position.z = 14.5;
+      else if (camera.aspect < 1.35) camera.position.z = 12.6;
+      else camera.position.z = 11.4;
+    }
+
+    window.addEventListener('resize', onResize);
+    onResize();
+    boardGroup.visible = false;
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      tileObjects.forEach(t => {
+        if (draggingTile !== t) {
+          t.mesh.position.lerp(t.targetPos, Math.min(1, dt * 14));
+        }
+      });
+
+      shimmerLight.position.x = Math.sin(elapsed * 0.9) * 5.2;
+      shimmerLight.position.y = Math.cos(elapsed * 0.65) * 1.4;
+      shimmerLight2.position.x = Math.cos(elapsed * 0.75) * 5.0;
+      shimmerLight2.position.y = Math.sin(elapsed * 0.8) * 1.3;
+
+      slotObjects.forEach((s, i) => {
+        const wave = 0.5 + 0.5 * Math.sin(elapsed * 3.0 - i * 0.75);
+        if (s.glowMat) {
+          s.glowMat.opacity = s.tile ? 0.55 + wave * 0.35 : 0.18 + wave * 0.45;
+          s.glowMat.color.setHex(s.tile ? 0xffe699 : 0xf5c451);
+        }
+      });
+
+      tileObjects.forEach((t, i) => {
+        const wave = 0.5 + 0.5 * Math.sin(elapsed * 3.0 - i * 0.8);
+        if (t.glowMat) {
+          t.glowMat.opacity = t.locked ? 0.6 + wave * 0.35 : 0.16 + wave * 0.5;
+        }
+        if (t.faceMat && !t.locked) {
+          t.faceMat.emissiveIntensity = 0.12 + wave * 0.24;
+        }
+        if (draggingTile !== t) {
+          t.mesh.position.y += Math.sin(elapsed * 2.2 + i * 0.7) * 0.0022;
+          t.mesh.rotation.x = Math.sin(elapsed * 1.5 + i * 0.6) * 0.06;
+          t.mesh.rotation.y = Math.cos(elapsed * 1.3 + i * 0.8) * 0.07;
+        } else {
+          t.mesh.rotation.x *= 0.85;
+          t.mesh.rotation.y *= 0.85;
+        }
+      });
+
+      if (shakeTimer > 0) {
+        shakeTimer -= dt;
+        const mag = Math.sin(shakeTimer * 55) * 0.16 * (shakeTimer / 0.42);
+        boardGroup.position.x = mag;
+      } else {
+        boardGroup.position.x = 0;
+      }
+
+      beeGroup.position.x = 3.8 + Math.sin(elapsed * 0.9) * 0.55;
+      beeGroup.position.y = 2.15 + Math.cos(elapsed * 1.4) * 0.28;
+      beeGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
+      wingL.rotation.x = -0.6 + Math.sin(elapsed * 32) * 0.45;
+      wingR.rotation.x = 0.6 - Math.sin(elapsed * 32) * 0.45;
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.mesh.position.x += p.vx;
+        p.mesh.position.y += p.vy;
+        p.mesh.position.z += p.vz;
+        p.vy -= 0.008;
+        p.mesh.rotation.x += p.rx;
+        p.mesh.rotation.y += p.ry;
+        p.life -= dt * 0.75;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life));
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          confettiParticles.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      onResize();
+      animate();
+    };
+  </script>
+</body>
+</html>

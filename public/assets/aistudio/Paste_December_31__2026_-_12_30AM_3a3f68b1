@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pasang Kata - Matching Word</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (ceria/bubbly) & Nunito -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Realistic studio-lit 3D clipboard theme */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background:
+                radial-gradient(ellipse at 22% 15%, rgba(255, 251, 235, 0.92) 0%, rgba(255, 247, 224, 0) 52%),
+                radial-gradient(ellipse at 85% 85%, rgba(167, 243, 208, 0.55) 0%, rgba(167, 243, 208, 0) 50%),
+                radial-gradient(ellipse at 78% 18%, rgba(186, 230, 253, 0.65) 0%, rgba(186, 230, 253, 0) 48%),
+                linear-gradient(145deg, #F6E2B3 0%, #E8F4EC 48%, #CBE7F5 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #1E293B;
+        }
+        .font-fredoka {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Vibrant 3D glossy enamel title letters with top lighting */
+        .bubbly-title {
+            letter-spacing: 0.04em;
+            filter: drop-shadow(0 8px 6px rgba(15, 23, 42, 0.22)) drop-shadow(0 3px 0 rgba(15, 23, 42, 0.35));
+        }
+        .title-char {
+            display: inline-block;
+            -webkit-text-stroke: 2.5px #1E132E;
+            paint-order: stroke fill;
+            text-shadow: 0 -2px 0 rgba(255,255,255,0.45), 0 4px 0 rgba(0,0,0,0.22);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .title-char:hover {
+            transform: scale(1.16) translateY(-4px) rotate(-4deg);
+        }
+
+        /* Realistic walnut wooden clipboard frame with wood grain & bevel lighting */
+        .clipboard-frame {
+            background:
+                repeating-linear-gradient(
+                    92deg,
+                    rgba(90, 44, 14, 0.09) 0px,
+                    rgba(90, 44, 14, 0.09) 3px,
+                    transparent 3px,
+                    transparent 18px
+                ),
+                linear-gradient(160deg, #C98A52 0%, #A8642D 32%, #8A4A1E 72%, #6E3814 100%);
+            border: 3px solid #4A240B;
+            box-shadow:
+                0 28px 50px -12px rgba(42, 20, 5, 0.48),
+                0 12px 22px -6px rgba(42, 20, 5, 0.32),
+                inset 0 2px 3px rgba(255, 232, 202, 0.65),
+                inset 0 -4px 8px rgba(48, 22, 6, 0.55);
+            border-radius: 30px;
+            position: relative;
+        }
+        /* Realistic warm ivory textured paper with soft ambient edge vignette */
+        .clipboard-paper {
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 252, 242, 0.92) 60%, rgba(244, 236, 214, 0.98) 100%),
+                radial-gradient(rgba(180, 165, 130, 0.22) 1px, transparent 1px);
+            background-size: 100% 100%, 20px 20px;
+            border-radius: 21px;
+            border: 2px solid #D8CAA6;
+            box-shadow:
+                0 4px 12px rgba(45, 24, 8, 0.22),
+                0 1px 0 rgba(255, 255, 255, 0.9) inset,
+                inset 0 -10px 24px rgba(168, 146, 102, 0.14);
+        }
+        /* Brushed chrome metallic clipboard clip with specular reflection */
+        .clipboard-clip {
+            background:
+                linear-gradient(90deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0.35) 55%, rgba(0,0,0,0.08) 100%),
+                linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 26%, #64748B 52%, #94A3B8 78%, #E2E8F0 100%);
+            border: 2.5px solid #334155;
+            box-shadow:
+                0 10px 18px rgba(15, 23, 42, 0.35),
+                0 3px 5px rgba(15, 23, 42, 0.22),
+                inset 0 2px 2px rgba(255, 255, 255, 0.95),
+                inset 0 -2px 3px rgba(15, 23, 42, 0.35);
+            border-radius: 15px;
+        }
+
+        /* Realistic glossy 3D tactile buttons with top specular rim */
+        .btn-3d {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+            border: 2px solid rgba(15, 23, 42, 0.16);
+            cursor: pointer;
+        }
+        .btn-3d::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 8%;
+            right: 8%;
+            height: 44%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.05) 100%);
+            border-radius: 999px;
+            pointer-events: none;
+        }
+        .btn-3d:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.04);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 4px rgba(15,23,42,0.22) !important;
+        }
+        .btn-orange {
+            background: linear-gradient(180deg, #FFB84D 0%, #FF8C1A 45%, #EA580C 100%);
+            box-shadow: 0 7px 0 #9A3412, 0 14px 24px -4px rgba(154, 52, 18, 0.45), inset 0 1px 0 rgba(255,255,255,0.7);
+            color: white;
+            text-shadow: 0 2px 2px rgba(124, 45, 18, 0.45);
+        }
+        .btn-blue {
+            background: linear-gradient(180deg, #60D3FF 0%, #0EA5E9 48%, #0369A1 100%);
+            box-shadow: 0 7px 0 #0C4A6E, 0 14px 24px -4px rgba(3, 105, 161, 0.42), inset 0 1px 0 rgba(255,255,255,0.7);
+            color: white;
+            text-shadow: 0 2px 2px rgba(12, 74, 110, 0.45);
+        }
+        .btn-purple {
+            background: linear-gradient(180deg, #D8B4FE 0%, #A855F7 48%, #7E22CE 100%);
+            box-shadow: 0 7px 0 #581C87, 0 14px 24px -4px rgba(107, 33, 168, 0.42), inset 0 1px 0 rgba(255,255,255,0.7);
+            color: white;
+            text-shadow: 0 2px 2px rgba(88, 28, 135, 0.45);
+        }
+        .btn-green {
+            background: linear-gradient(180deg, #6EE7B7 0%, #22C55E 48%, #15803D 100%);
+            box-shadow: 0 7px 0 #14532D, 0 14px 24px -4px rgba(21, 128, 61, 0.42), inset 0 1px 0 rgba(255,255,255,0.7);
+            color: white;
+            text-shadow: 0 2px 2px rgba(20, 83, 45, 0.45);
+        }
+        .btn-pink {
+            background: linear-gradient(180deg, #F9A8D4 0%, #EC4899 48%, #BE185D 100%);
+            box-shadow: 0 7px 0 #831843, 0 14px 24px -4px rgba(190, 24, 93, 0.42), inset 0 1px 0 rgba(255,255,255,0.7);
+            color: white;
+            text-shadow: 0 2px 2px rgba(131, 24, 67, 0.45);
+        }
+
+        /* Realistic sculpted 3D matching cards with subtle ceramic gloss */
+        .match-card {
+            background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 65%, #EEF2F7 100%);
+            border: 2.5px solid #CBD5E1;
+            box-shadow:
+                0 7px 0 #94A3B8,
+                0 14px 24px -6px rgba(15, 23, 42, 0.18),
+                inset 0 2px 1px rgba(255, 255, 255, 0.98),
+                inset 0 -3px 6px rgba(148, 163, 184, 0.18);
+            border-radius: 20px;
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+            user-select: none;
+            touch-action: none;
+            position: relative;
+        }
+        .match-card:hover {
+            transform: translateY(-3px) scale(1.015);
+            box-shadow:
+                0 10px 0 #94A3B8,
+                0 20px 28px -8px rgba(15, 23, 42, 0.24),
+                inset 0 2px 1px rgba(255, 255, 255, 1);
+        }
+        .match-card.selected {
+            transform: translateY(-2px) scale(1.035);
+            background: linear-gradient(180deg, #FEFCE8 0%, #FEF08A 100%);
+        }
+        .match-card.matched {
+            background: linear-gradient(180deg, #F0FDF4 0%, #DCFCE7 100%);
+        }
+        .match-card.wrong-shake {
+            animation: shake 0.4s ease;
+            border-color: #EF4444 !important;
+            background: linear-gradient(180deg, #FEF2F2 0%, #FECACA 100%) !important;
+        }
+
+        /* Realistic spherical 3D glossy connector dots */
+        .connector-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            border: 3px solid #FFFFFF;
+            box-shadow:
+                0 4px 8px rgba(15, 23, 42, 0.35),
+                inset -3px -4px 6px rgba(0, 0, 0, 0.28),
+                inset 3px 3px 5px rgba(255, 255, 255, 0.65);
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: crosshair;
+            z-index: 20;
+        }
+        .match-card:hover .connector-dot,
+        .match-card.selected .connector-dot {
+            transform: scale(1.28);
+        }
+
+        /* 3D Item Stage & Realistic Drop Shadow */
+        .item-3d-wrap {
+            perspective: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .item-3d-img {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 10px rgba(15, 23, 42, 0.28)) drop-shadow(0 2px 3px rgba(15, 23, 42, 0.18));
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.22s ease;
+            transform: translateZ(14px);
+            pointer-events: none;
+            user-select: none;
+        }
+        @media (min-width: 640px) {
+            .item-3d-img {
+                width: 68px;
+                height: 68px;
+            }
+        }
+        .match-card:hover .item-3d-img {
+            transform: translateZ(24px) scale(1.12) translateY(-3px) rotate(-3deg);
+            filter: drop-shadow(0 14px 14px rgba(15, 23, 42, 0.34)) drop-shadow(0 4px 6px rgba(15, 23, 42, 0.2));
+        }
+        .match-card.matched .item-3d-img {
+            transform: translateZ(18px) scale(1.06);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(6deg); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.75); opacity: 0; }
+            70% { transform: scale(1.06); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .float-deco {
+            animation: floatSlow 4.5s ease-in-out infinite;
+        }
+        .pop-in {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Line canvas SVG */
+        #linesSvg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="relative flex flex-col items-center justify-start px-3 py-4 sm:py-6 md:px-6">
+
+    <!-- Background Decorative Elements -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute top-6 left-4 text-3xl sm:text-5xl float-deco opacity-85">⭐</div>
+        <div class="absolute top-16 right-6 text-3xl sm:text-5xl float-deco opacity-85" style="animation-delay: 0.8s;">💡</div>
+        <div class="absolute bottom-16 left-5 text-3xl sm:text-5xl float-deco opacity-80" style="animation-delay: 1.4s;">✏️</div>
+        <div class="absolute bottom-10 right-6 text-3xl sm:text-5xl float-deco opacity-85" style="animation-delay: 2s;">🔍</div>
+        <div class="hidden md:block absolute top-1/2 left-8 text-4xl float-deco opacity-70" style="animation-delay: 0.4s;">🧩</div>
+        <div class="hidden md:block absolute top-1/3 right-10 text-4xl float-deco opacity-70" style="animation-delay: 1.8s;">🌈</div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="relative z-10 w-full max-w-4xl mx-auto">
+
+        <!-- Playful Header Logo -->
+        <header class="text-center mb-4 sm:mb-5">
+            <div class="inline-flex items-center justify-center flex-wrap font-fredoka font-bold text-4xl sm:text-6xl bubbly-title select-none cursor-pointer" onclick="goHome()">
+                <span class="title-char text-[#FF5757] -rotate-3">M</span>
+                <span class="title-char text-[#FF9F1C] rotate-2">A</span>
+                <span class="title-char text-[#FFD43B] -rotate-2">T</span>
+                <span class="title-char text-[#4ADE80] rotate-3">C</span>
+                <span class="title-char text-[#38BDF8] -rotate-3">H</span>
+                <span class="title-char text-[#818CF8] rotate-2">I</span>
+                <span class="title-char text-[#C084FC] -rotate-2">N</span>
+                <span class="title-char text-[#F472B6] rotate-3">G</span>
+            </div>
+            <div class="mt-1 flex items-center justify-center gap-2">
+                <span class="bg-white/85 backdrop-blur-sm border-2 border-amber-300 text-amber-800 font-extrabold text-xs sm:text-sm px-3.5 py-1 rounded-full shadow-sm">
+                    🎮 Pasang Kata Interaktif
+                </span>
+                <button id="soundToggleBtn" onclick="toggleSound()" class="bg-white/85 border-2 border-sky-300 text-sky-700 w-8 h-8 rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition" title="Suara">
+                    <i class="fas fa-volume-up text-sm"></i>
+                </button>
+                <button onclick="testVoice()" class="bg-white/85 border-2 border-emerald-300 text-emerald-700 text-xs font-extrabold px-2.5 h-8 rounded-full flex items-center gap-1 shadow-sm hover:scale-105 transition" title="Tes Suara Bahasa Indonesia">
+                    <i class="fas fa-play text-[10px]"></i> Tes Suara
+                </button>
+            </div>
+        </header>
+
+        <!-- Custom Toast Notification -->
+        <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden">
+            <div id="toastContent" class="px-5 py-2.5 rounded-2xl font-bold text-white shadow-xl border-2 border-white/50 text-sm sm:text-base flex items-center gap-2 pop-in">
+                <i id="toastIcon" class="fas fa-info-circle"></i>
+                <span id="toastText">Pesan</span>
+            </div>
+        </div>
+
+        <!-- ========================= VIEW 1: HOME MENU ========================= -->
+        <section id="homeView" class="clipboard-frame p-3 sm:p-5 mt-5 pop-in">
+            <div class="clipboard-clip w-36 sm:w-48 h-9 sm:h-11 mx-auto -mt-8 sm:-mt-10 mb-3 flex items-center justify-center">
+                <div class="w-10 h-2.5 bg-slate-600/40 rounded-full"></div>
+            </div>
+
+            <div class="clipboard-paper p-5 sm:p-8 text-center">
+                <h2 class="font-fredoka text-2xl sm:text-3xl font-bold text-slate-800 mb-2">Pilih Mode Bermain</h2>
+                <p class="text-slate-600 font-semibold text-sm sm:text-base mb-6">Tarik garis atau ketuk gambar dan kata yang cocok!</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                    <button onclick="openSoloSetup()" class="btn-3d btn-green rounded-2xl p-5 flex flex-col items-center gap-2.5">
+                        <div class="w-16 h-16 bg-white/25 rounded-2xl flex items-center justify-center text-4xl shadow-inner">🚀</div>
+                        <span class="font-fredoka text-xl sm:text-2xl font-bold">Mode Solo</span>
+                        <span class="text-xs sm:text-sm font-bold text-green-50 opacity-95">Latihan sendiri, pilih tema seru!</span>
+                    </button>
+
+                    <button onclick="openStudentJoin()" class="btn-3d btn-blue rounded-2xl p-5 flex flex-col items-center gap-2.5">
+                        <div class="w-16 h-16 bg-white/25 rounded-2xl flex items-center justify-center text-4xl shadow-inner">🎒</div>
+                        <span class="font-fredoka text-xl sm:text-2xl font-bold">Mode Murid</span>
+                        <span class="text-xs sm:text-sm font-bold text-sky-50 opacity-95">Masuk dengan kode dari guru</span>
+                    </button>
+
+                    <button onclick="openTeacherView()" class="btn-3d btn-purple rounded-2xl p-5 flex flex-col items-center gap-2.5">
+                        <div class="w-16 h-16 bg-white/25 rounded-2xl flex items-center justify-center text-4xl shadow-inner">👩‍🏫</div>
+                        <span class="font-fredoka text-xl sm:text-2xl font-bold">Mode Guru</span>
+                        <span class="text-xs sm:text-sm font-bold text-purple-50 opacity-95">Buat kode & pantau Leaderboard</span>
+                    </button>
+                </div>
+
+                <div class="mt-7 pt-5 border-t-2 border-dashed border-amber-200 flex items-center justify-center gap-3 flex-wrap">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-red-500 text-white font-fredoka font-bold text-xl shadow-[0_4px_0_#991B1B] -rotate-6">A</span>
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-blue-500 text-white font-fredoka font-bold text-xl shadow-[0_4px_0_#1E40AF] rotate-3">B</span>
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-green-500 text-white font-fredoka font-bold text-xl shadow-[0_4px_0_#166534] -rotate-3">C</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-500 ml-2">Cocok untuk SD, SMP & Belajar Bahasa Inggris!</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================= VIEW 2: SOLO SETUP ========================= -->
+        <section id="soloSetupView" class="clipboard-frame p-3 sm:p-5 mt-5 hidden pop-in">
+            <div class="clipboard-clip w-36 sm:w-48 h-9 sm:h-11 mx-auto -mt-8 sm:-mt-10 mb-3 flex items-center justify-center">
+                <div class="w-10 h-2.5 bg-slate-600/40 rounded-full"></div>
+            </div>
+            <div class="clipboard-paper p-5 sm:p-7">
+                <div class="flex items-center justify-between mb-5">
+                    <button onclick="goHome()" class="btn-3d bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm shadow-[0_3px_0_#94A3B8]">
+                        <i class="fas fa-arrow-left mr-1"></i> Kembali
+                    </button>
+                    <h2 class="font-fredoka text-xl sm:text-2xl font-bold text-slate-800">Pilih Tema Solo</h2>
+                    <div class="w-16"></div>
+                </div>
+
+                <div id="soloPackGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-6">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Pilihan Jumlah Babak Mode Solo -->
+                <div class="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-4 mb-6 text-center">
+                    <div class="font-fredoka text-base sm:text-lg font-bold text-amber-900 mb-2.5">
+                        🎯 Pilih Jumlah Babak
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2.5" id="soloRoundsGroup">
+                        <button type="button" onclick="selectSoloRounds(3)" data-rounds="3"
+                            class="solo-round-btn btn-3d bg-white text-slate-700 font-bold px-4 py-2 rounded-xl text-sm shadow-[0_3px_0_#CBD5E1]">
+                            3 Babak <span class="text-xs opacity-75">(12 kata)</span>
+                        </button>
+                        <button type="button" onclick="selectSoloRounds(4)" data-rounds="4"
+                            class="solo-round-btn btn-3d btn-blue font-bold px-4 py-2 rounded-xl text-sm">
+                            4 Babak ⭐ <span class="text-xs opacity-90">(Rekomendasi)</span>
+                        </button>
+                        <button type="button" onclick="selectSoloRounds(5)" data-rounds="5"
+                            class="solo-round-btn btn-3d bg-white text-slate-700 font-bold px-4 py-2 rounded-xl text-sm shadow-[0_3px_0_#CBD5E1]">
+                            5 Babak <span class="text-xs opacity-75">(20 kata)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="startSoloGame()" class="btn-3d btn-orange font-fredoka text-lg sm:text-xl px-8 py-3 rounded-2xl">
+                        <i class="fas fa-play mr-2"></i> Mulai Main!
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================= VIEW 3: STUDENT JOIN ========================= -->
+        <section id="studentJoinView" class="clipboard-frame p-3 sm:p-5 mt-5 hidden pop-in">
+            <div class="clipboard-clip w-36 sm:w-48 h-9 sm:h-11 mx-auto -mt-8 sm:-mt-10 mb-3 flex items-center justify-center">
+                <div class="w-10 h-2.5 bg-slate-600/40 rounded-full"></div>
+            </div>
+            <div class="clipboard-paper p-5 sm:p-8 max-w-lg mx-auto text-center">
+                <div class="flex items-center justify-between mb-4">
+                    <button onclick="goHome()" class="btn-3d bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm shadow-[0_3px_0_#94A3B8]">
+                        <i class="fas fa-arrow-left mr-1"></i> Kembali
+                    </button>
+                    <span class="text-sm font-extrabold text-sky-600 bg-sky-100 px-3 py-1 rounded-full">MODE MURID</span>
+                </div>
+
+                <div class="text-5xl mb-2">🎒</div>
+                <h2 class="font-fredoka text-2xl sm:text-3xl font-bold text-slate-800 mb-1">Gabung Kelas</h2>
+                <p class="text-slate-600 font-semibold text-sm mb-5">Masukkan nama kamu dan kode ruangan dari guru.</p>
+
+                <div class="space-y-4 text-left">
+                    <div>
+                        <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Nama Lengkap / Panggilan</label>
+                        <input id="studentNameInput" type="text" maxlength="24" placeholder="Contoh: Budi Santoso"
+                            class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none font-bold text-lg text-slate-800 bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-slate-700 mb-1.5">Kode Ruangan dari Guru</label>
+                        <input id="studentCodeInput" type="text" maxlength="6" placeholder="Contoh: AB12C"
+                            class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none font-fredoka font-bold text-2xl tracking-widest uppercase text-center text-sky-700 bg-sky-50">
+                    </div>
+                </div>
+
+                <button id="joinRoomBtn" onclick="joinTeacherRoom()" class="btn-3d btn-blue w-full mt-6 py-3.5 rounded-2xl font-fredoka text-xl">
+                    <i class="fas fa-door-open mr-2"></i> Masuk & Main Sekarang
+                </button>
+                <p id="joinErrorMsg" class="text-red-600 font-bold text-sm mt-3 hidden"></p>
+            </div>
+        </section>
+
+        <!-- ========================= VIEW 4: TEACHER DASHBOARD ========================= -->
+        <section id="teacherView" class="clipboard-frame p-3 sm:p-5 mt-5 hidden pop-in">
+            <div class="clipboard-clip w-36 sm:w-48 h-9 sm:h-11 mx-auto -mt-8 sm:-mt-10 mb-3 flex items-center justify-center">
+                <div class="w-10 h-2.5 bg-slate-600/40 rounded-full"></div>
+            </div>
+            <div class="clipboard-paper p-4 sm:p-7">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b-2 border-dashed border-amber-200">
+                    <button onclick="exitTeacherView()" class="btn-3d bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm shadow-[0_3px_0_#94A3B8]">
+                        <i class="fas fa-arrow-left mr-1"></i> Menu Utama
+                    </button>
+                    <h2 class="font-fredoka text-xl sm:text-2xl font-bold text-purple-800 flex items-center gap-2">
+                        <span>👩‍🏫</span> Panel Guru & Leaderboard
+                    </h2>
+                    <span id="teacherStatusBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                        Belum Ada Room
+                    </span>
+                </div>
+
+                <div id="teacherSetupPanel" class="space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-4">
+                            <label class="block font-fredoka font-bold text-purple-900 mb-2">1. Pilih Paket Kata</label>
+                            <select id="teacherPackSelect" onchange="toggleCustomPackEditor()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-purple-300 font-bold text-slate-800 bg-white focus:outline-none">
+                                <option value="classic">🍎 Classic (Apple, Duck, Sun, Robot...)</option>
+                                <option value="animals">🦁 Hewan Lucu (Cat, Lion, Frog, Bee...)</option>
+                                <option value="fruits">🍉 Buah & Makanan (Banana, Pizza, Milk...)</option>
+                                <option value="school">📚 Peralatan Sekolah (Book, Pen, Clock...)</option>
+                                <option value="indo_eng">🇮🇩 Bahasa Indonesia (Rumah, Mobil, Bintang...)</option>
+                                <option value="custom">✨ Buat Soal Kustom Sendiri</option>
+                            </select>
+                        </div>
+
+                        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+                            <label class="block font-fredoka font-bold text-amber-900 mb-2">2. Jumlah Babak (Ronde) Permainan</label>
+                            <select id="teacherRoundsSelect" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-amber-300 font-bold text-slate-800 bg-white focus:outline-none">
+                                <option value="1">1 Babak (4 Pasang Kata - Sangat Cepat)</option>
+                                <option value="2">2 Babak (8 Pasang Kata - Cepat)</option>
+                                <option value="3">3 Babak (12 Pasang Kata - Sedang)</option>
+                                <option value="4" selected>4 Babak ⭐ (16 Pasang Kata - Rekomendasi)</option>
+                                <option value="5">5 Babak (20 Pasang Kata - Tantangan Seru)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="customPackEditor" class="hidden bg-white border-2 border-dashed border-purple-300 rounded-2xl p-4">
+                        <h4 class="font-fredoka font-bold text-purple-800 mb-1">Masukkan Pasangan Kata Kustom</h4>
+                        <p class="text-xs text-slate-500 font-bold mb-3">Format per baris: <code class="bg-slate-100 px-1.5 py-0.5 rounded">Emoji/Teks Kiri | Kata Kanan</code> (minimal 4 baris)</p>
+                        <textarea id="customPairsTextarea" rows="5" class="w-full p-3 rounded-xl border-2 border-slate-300 font-mono text-sm focus:border-purple-500 focus:outline-none"
+placeholder="🍎 | APEL
+🍌 | PISANG
+🚗 | MOBIL
+🏠 | RUMAH"></textarea>
+                    </div>
+
+                    <button id="createRoomBtn" onclick="createTeacherRoom()" class="btn-3d btn-purple w-full sm:w-auto px-8 py-3.5 rounded-2xl font-fredoka text-xl mx-auto block">
+                        <i class="fas fa-plus-circle mr-2"></i> Buat Ruangan & Kode
+                    </button>
+                </div>
+
+                <div id="teacherActivePanel" class="hidden space-y-5">
+                    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+                        <div class="text-center sm:text-left">
+                            <p class="text-purple-100 font-bold text-xs uppercase tracking-wider">Kode Ruangan Untuk Murid</p>
+                            <div class="flex items-center justify-center sm:justify-start gap-3 mt-1">
+                                <span id="activeRoomCode" class="font-fredoka text-4xl sm:text-5xl font-bold tracking-[0.18em]">-----</span>
+                                <button onclick="copyRoomCode()" class="bg-white/20 hover:bg-white/30 px-3 py-2 rounded-xl font-bold text-sm transition flex items-center gap-1.5">
+                                    <i class="fas fa-copy"></i> Salin
+                                </button>
+                            </div>
+                            <p id="activeRoomInfo" class="text-xs sm:text-sm text-purple-100 font-bold mt-1">Tema: Classic • 4 Babak</p>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button onclick="newRoomPrompt()" class="bg-amber-400 hover:bg-amber-300 text-amber-950 font-extrabold px-4 py-2 rounded-xl text-sm shadow transition">
+                                <i class="fas fa-redo mr-1"></i> Ruangan Baru
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 text-center">
+                            <div id="statTotalPlayers" class="font-fredoka text-2xl sm:text-3xl font-bold text-sky-700">0</div>
+                            <div class="text-xs font-extrabold text-sky-600">Murid Bergabung</div>
+                        </div>
+                        <div class="bg-green-50 border-2 border-green-200 rounded-2xl p-3 text-center">
+                            <div id="statFinishedPlayers" class="font-fredoka text-2xl sm:text-3xl font-bold text-green-700">0</div>
+                            <div class="text-xs font-extrabold text-green-600">Selesai Main</div>
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 text-center">
+                            <div id="statAvgScore" class="font-fredoka text-2xl sm:text-3xl font-bold text-amber-700">0</div>
+                            <div class="text-xs font-extrabold text-amber-600">Rata-rata Skor</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                        <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+                            <h3 class="font-fredoka font-bold text-lg flex items-center gap-2">
+                                <span>🏆</span> Leaderboard Langsung
+                            </h3>
+                            <span class="text-xs font-bold text-green-300 flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse"></span> Live
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold uppercase">
+                                        <th class="px-4 py-3 w-16 text-center">#</th>
+                                        <th class="px-4 py-3">Nama Murid</th>
+                                        <th class="px-4 py-3 text-center">Status</th>
+                                        <th class="px-4 py-3 text-center">Skor</th>
+                                        <th class="px-4 py-3 text-center">Waktu</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leaderboardBody" class="divide-y divide-slate-100 text-sm sm:text-base font-bold">
+                                    <tr>
+                                        <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+                                            Menunggu murid bergabung dengan kode di atas...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================= VIEW 5: GAME BOARD ========================= -->
+        <section id="gameView" class="hidden mt-4 pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
+                <button onclick="confirmExitGame()" class="btn-3d bg-white text-slate-700 font-bold px-3.5 py-2 rounded-xl text-sm shadow-[0_3px_0_#CBD5E1]">
+                    <i class="fas fa-home mr-1"></i> Keluar
+                </button>
+
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-center">
+                    <span id="hudModeBadge" class="bg-purple-100 text-purple-800 border-2 border-purple-300 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl">
+                        SOLO
+                    </span>
+                    <span class="bg-amber-100 text-amber-900 border-2 border-amber-300 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl">
+                        Babak <span id="hudRound">1/4</span>
+                    </span>
+                    <span class="bg-sky-100 text-sky-900 border-2 border-sky-300 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl">
+                        <i class="fas fa-clock mr-1"></i><span id="hudTimer">00:00</span>
+                    </span>
+                    <span class="bg-green-100 text-green-900 border-2 border-green-300 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl">
+                        <i class="fas fa-star text-amber-500 mr-1"></i><span id="hudScore">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="clipboard-frame p-3 sm:p-5">
+                <div class="clipboard-clip w-36 sm:w-48 h-9 sm:h-11 mx-auto -mt-8 sm:-mt-10 mb-3 flex items-center justify-center">
+                    <div class="w-10 h-2.5 bg-slate-600/40 rounded-full"></div>
+                </div>
+
+                <div class="clipboard-paper p-3 sm:p-6">
+                    <p class="text-center text-xs sm:text-sm font-extrabold text-slate-500 mb-3 sm:mb-4">
+                        <i class="fas fa-hand-pointer text-amber-500 mr-1"></i>
+                        Tarik garis dari titik kiri ke kanan, atau ketuk kartu kiri lalu kartu kanan!
+                    </p>
+
+                    <div id="matchingBoard" class="relative grid grid-cols-2 gap-12 sm:gap-24 md:gap-32 items-stretch min-h-[300px] py-2">
+                        <svg id="linesSvg"></svg>
+                        <div id="leftColumn" class="flex flex-col justify-between gap-3.5 sm:gap-4 relative z-20"></div>
+                        <div id="rightColumn" class="flex flex-col justify-between gap-3.5 sm:gap-4 relative z-20"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================= VIEW 6: RESULT OVERLAY ========================= -->
+        <div id="resultModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+            <div class="clipboard-frame p-3 max-w-md w-full pop-in">
+                <div class="clipboard-paper p-6 text-center">
+                    <div class="text-6xl mb-2">🎉</div>
+                    <h2 class="font-fredoka text-3xl font-bold text-slate-800 mb-1">Hebat Sekali!</h2>
+                    <p id="resultSubtitle" class="text-slate-600 font-bold text-sm mb-5">Semua pasangan kata berhasil dihubungkan!</p>
+
+                    <div class="grid grid-cols-2 gap-3 mb-5">
+                        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+                            <div class="text-xs font-extrabold text-amber-600 uppercase">Skor Akhir</div>
+                            <div id="resultScore" class="font-fredoka text-3xl font-bold text-amber-700">0</div>
+                        </div>
+                        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+                            <div class="text-xs font-extrabold text-sky-600 uppercase">Waktu</div>
+                            <div id="resultTime" class="font-fredoka text-3xl font-bold text-sky-700">00:00</div>
+                        </div>
+                    </div>
+
+                    <div id="resultSyncNotice" class="hidden bg-green-50 border-2 border-green-300 text-green-800 text-xs font-bold rounded-xl p-2.5 mb-5">
+                        <i class="fas fa-check-circle mr-1"></i> Skor kamu sudah terkirim ke Leaderboard Guru!
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                        <button id="playAgainBtn" onclick="replayGame()" class="btn-3d btn-green font-fredoka text-lg px-6 py-3 rounded-2xl flex-1">
+                            <i class="fas fa-redo mr-1"></i> Main Lagi
+                        </button>
+                        <button onclick="goHomeFromResult()" class="btn-3d btn-blue font-fredoka text-lg px-6 py-3 rounded-2xl flex-1">
+                            <i class="fas fa-home mr-1"></i> Menu
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Confirmation Modal -->
+        <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+            <div class="bg-white border-4 border-amber-400 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl pop-in">
+                <div class="text-4xl mb-2">🤔</div>
+                <h3 class="font-fredoka text-2xl font-bold text-slate-800 mb-2">Keluar dari Game?</h3>
+                <p class="text-slate-600 font-semibold text-sm mb-5">Progres babak saat ini akan dihentikan.</p>
+                <div class="flex gap-3">
+                    <button onclick="closeConfirmModal()" class="btn-3d bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl flex-1 shadow-[0_4px_0_#94A3B8]">Batal</button>
+                    <button onclick="forceExitGame()" class="btn-3d btn-pink font-bold py-2.5 rounded-xl flex-1">Ya, Keluar</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDK & Main Game Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // 1. FIREBASE SETUP (With safe local fallback)
+        // ============================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pasang-kata-app';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let firebaseReady = false;
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    console.warn("Firebase config not found; running in local-only fallback mode.");
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+                firebaseReady = true;
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                firebaseReady = false;
+            }
+        }
+        initFirebase();
+
+        const roomDoc = (code) => doc(db, 'artifacts', appId, 'public', 'data', 'matching_rooms', code);
+        const playersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'matching_players');
+        const playerDoc = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'matching_players', id);
+
+        // ============================================================
+        // 2. WORD PACKS, COLORS & 3D ASSETS
+        // ============================================================
+        const LINE_COLORS = [
+            { main: '#EF4444', soft: '#FEE2E2', name: 'red' },
+            { main: '#F97316', soft: '#FFEDD5', name: 'orange' },
+            { main: '#22C55E', soft: '#DCFCE7', name: 'green' },
+            { main: '#0EA5E9', soft: '#E0F2FE', name: 'blue' },
+            { main: '#A855F7', soft: '#F3E8FF', name: 'purple' },
+            { main: '#EC4899', soft: '#FCE7F3', name: 'pink' }
+        ];
+
+        const WORD_PACKS = {
+            classic: {
+                title: '🍎 Classic English',
+                desc: 'Apple, Duck, Sun, Robot, Star & lainnya',
+                color: 'from-red-50 to-orange-50 border-red-200',
+                pairs: [
+                    { left: '🍎', word: 'APPLE' },
+                    { left: '🦆', word: 'DUCK' },
+                    { left: '☀️', word: 'SUN' },
+                    { left: '🤖', word: 'ROBOT' },
+                    { left: '🐱', word: 'CAT' },
+                    { left: '🚗', word: 'CAR' },
+                    { left: '⭐', word: 'STAR' },
+                    { left: '🎈', word: 'BALLOON' },
+                    { left: '🐟', word: 'FISH' },
+                    { left: '🏠', word: 'HOUSE' },
+                    { left: '🌳', word: 'TREE' },
+                    { left: '🚀', word: 'ROCKET' }
+                ]
+            },
+            animals: {
+                title: '🦁 Hewan Lucu',
+                desc: 'Lion, Frog, Bee, Rabbit, Penguin & lainnya',
+                color: 'from-amber-50 to-yellow-50 border-amber-200',
+                pairs: [
+                    { left: '🦁', word: 'LION' },
+                    { left: '🐸', word: 'FROG' },
+                    { left: '🐝', word: 'BEE' },
+                    { left: '🐰', word: 'RABBIT' },
+                    { left: '🐘', word: 'ELEPHANT' },
+                    { left: '🐧', word: 'PENGUIN' },
+                    { left: '🐢', word: 'TURTLE' },
+                    { left: '🦋', word: 'BUTTERFLY' },
+                    { left: '🐼', word: 'PANDA' },
+                    { left: '🐶', word: 'DOG' },
+                    { left: '🐵', word: 'MONKEY' },
+                    { left: '🐬', word: 'DOLPHIN' }
+                ]
+            },
+            fruits: {
+                title: '🍉 Buah & Makanan',
+                desc: 'Banana, Pizza, Cake, Milk & lainnya',
+                color: 'from-pink-50 to-rose-50 border-pink-200',
+                pairs: [
+                    { left: '🍌', word: 'BANANA' },
+                    { left: '🍉', word: 'WATERMELON' },
+                    { left: '🍕', word: 'PIZZA' },
+                    { left: '🎂', word: 'CAKE' },
+                    { left: '🍓', word: 'STRAWBERRY' },
+                    { left: '🥛', word: 'MILK' },
+                    { left: '🍦', word: 'ICE CREAM' },
+                    { left: '🍩', word: 'DONUT' },
+                    { left: '🍊', word: 'ORANGE' },
+                    { left: '🍇', word: 'GRAPES' },
+                    { left: '🍍', word: 'PINEAPPLE' },
+                    { left: '🍞', word: 'BREAD' }
+                ]
+            },
+            school: {
+                title: '📚 Peralatan Sekolah',
+                desc: 'Book, Pencil, Clock, Bag, Ruler & lainnya',
+                color: 'from-sky-50 to-blue-50 border-sky-200',
+                pairs: [
+                    { left: '📚', word: 'BOOK' },
+                    { left: '✏️', word: 'PENCIL' },
+                    { left: '⏰', word: 'CLOCK' },
+                    { left: '🎒', word: 'BACKPACK' },
+                    { left: '✂️', word: 'SCISSORS' },
+                    { left: '📏', word: 'RULER' },
+                    { left: '💡', word: 'LAMP' },
+                    { left: '🔍', word: 'MAGNIFIER' },
+                    { left: '🌍', word: 'GLOBE' },
+                    { left: '💻', word: 'LAPTOP' },
+                    { left: '🖌️', word: 'BRUSH' },
+                    { left: '🔔', word: 'BELL' }
+                ]
+            },
+            indo_eng: {
+                title: '🇮🇩 Bahasa Indonesia',
+                desc: 'Apel, Rumah, Mobil, Bintang & lainnya',
+                color: 'from-emerald-50 to-green-50 border-emerald-200',
+                pairs: [
+                    { left: '🍎', word: 'APEL' },
+                    { left: '🏠', word: 'RUMAH' },
+                    { left: '🚗', word: 'MOBIL' },
+                    { left: '⭐', word: 'BINTANG' },
+                    { left: '🌙', word: 'BULAN' },
+                    { left: '☀️', word: 'MATAHARI' },
+                    { left: '🚲', word: 'SEPEDA' },
+                    { left: '✈️', word: 'PESAWAT' },
+                    { left: '🌸', word: 'BUNGA' },
+                    { left: '🐟', word: 'IKAN' },
+                    { left: '🐱', word: 'KUCING' },
+                    { left: '📚', word: 'BUKU' }
+                ]
+            }
+        };
+
+        const FLUENT_3D_BASE = 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/';
+        const FLUENT_3D_MAP = {
+            '🍎': 'Red apple/3D/red_apple_3d.png',
+            '🦆': 'Duck/3D/duck_3d.png',
+            '☀️': 'Sun/3D/sun_3d.png',
+            '🤖': 'Robot/3D/robot_3d.png',
+            '🐱': 'Cat face/3D/cat_face_3d.png',
+            '🚗': 'Automobile/3D/automobile_3d.png',
+            '⭐': 'Star/3D/star_3d.png',
+            '🎈': 'Balloon/3D/balloon_3d.png',
+            '🐟': 'Fish/3D/fish_3d.png',
+            '🏠': 'House/3D/house_3d.png',
+            '🌳': 'Deciduous tree/3D/deciduous_tree_3d.png',
+            '🚀': 'Rocket/3D/rocket_3d.png',
+            '🦁': 'Lion/3D/lion_3d.png',
+            '🐸': 'Frog/3D/frog_3d.png',
+            '🐝': 'Honeybee/3D/honeybee_3d.png',
+            '🐰': 'Rabbit face/3D/rabbit_face_3d.png',
+            '🐘': 'Elephant/3D/elephant_3d.png',
+            '🐧': 'Penguin/3D/penguin_3d.png',
+            '🐢': 'Turtle/3D/turtle_3d.png',
+            '🦋': 'Butterfly/3D/butterfly_3d.png',
+            '🐼': 'Panda/3D/panda_3d.png',
+            '🐶': 'Dog face/3D/dog_face_3d.png',
+            '🐵': 'Monkey face/3D/monkey_face_3d.png',
+            '🐬': 'Dolphin/3D/dolphin_3d.png',
+            '🍌': 'Banana/3D/banana_3d.png',
+            '🍉': 'Watermelon/3D/watermelon_3d.png',
+            '🍕': 'Pizza/3D/pizza_3d.png',
+            '🎂': 'Birthday cake/3D/birthday_cake_3d.png',
+            '🍓': 'Strawberry/3D/strawberry_3d.png',
+            '🥛': 'Glass of milk/3D/glass_of_milk_3d.png',
+            '🍦': 'Soft ice cream/3D/soft_ice_cream_3d.png',
+            '🍩': 'Doughnut/3D/doughnut_3d.png',
+            '🍊': 'Tangerine/3D/tangerine_3d.png',
+            '🍇': 'Grapes/3D/grapes_3d.png',
+            '🍍': 'Pineapple/3D/pineapple_3d.png',
+            '🍞': 'Bread/3D/bread_3d.png',
+            '📚': 'Books/3D/books_3d.png',
+            '✏️': 'Pencil/3D/pencil_3d.png',
+            '⏰': 'Alarm clock/3D/alarm_clock_3d.png',
+            '🎒': 'Backpack/3D/backpack_3d.png',
+            '✂️': 'Scissors/3D/scissors_3d.png',
+            '📏': 'Straight ruler/3D/straight_ruler_3d.png',
+            '💡': 'Light bulb/3D/light_bulb_3d.png',
+            '🔍': 'Magnifying glass tilted left/3D/magnifying_glass_tilted_left_3d.png',
+            '🌍': 'Globe showing Europe-Africa/3D/globe_showing_europe-africa_3d.png',
+            '💻': 'Laptop/3D/laptop_3d.png',
+            '🖌️': 'Paintbrush/3D/paintbrush_3d.png',
+            '🔔': 'Bell/3D/bell_3d.png',
+            '🌙': 'Crescent moon/3D/crescent_moon_3d.png',
+            '🚲': 'Bicycle/3D/bicycle_3d.png',
+            '✈️': 'Airplane/3D/airplane_3d.png',
+            '🌸': 'Cherry blossom/3D/cherry_blossom_3d.png'
+        };
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getLeftItemMarkup(rawLeft) {
+            const assetPath = FLUENT_3D_MAP[rawLeft];
+            if (assetPath) {
+                const url = FLUENT_3D_BASE + encodeURI(assetPath);
+                const safeEmoji = escapeHtml(rawLeft);
+                return `
+                    <div class="item-3d-wrap pointer-events-none">
+                        <img src="${url}" alt="${safeEmoji}" class="item-3d-img" loading="lazy"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                        <span class="text-4xl sm:text-5xl select-none" style="display:none; filter: drop-shadow(0 6px 6px rgba(15,23,42,0.22));">${safeEmoji}</span>
+                    </div>
+                `;
+            }
+            const isEmoji = rawLeft.length <= 4;
+            return `<span class="${isEmoji ? 'text-4xl sm:text-5xl' : 'font-fredoka text-lg sm:text-xl font-bold text-slate-800'} select-none pointer-events-none" style="filter: drop-shadow(0 6px 6px rgba(15,23,42,0.22));">${escapeHtml(rawLeft)}</span>`;
+        }
+
+        // ============================================================
+        // 3. SOUND EFFECTS & TEXT-TO-SPEECH
+        // ============================================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.14, gainVal = 0.15) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        const SFX = {
+            tap: () => playTone(520, 'sine', 0.08, 0.12),
+            correct: () => {
+                playTone(523.25, 'triangle', 0.12, 0.18);
+                setTimeout(() => playTone(659.25, 'triangle', 0.12, 0.18), 90);
+                setTimeout(() => playTone(783.99, 'triangle', 0.22, 0.2), 180);
+            },
+            wrong: () => {
+                playTone(220, 'sawtooth', 0.15, 0.12);
+                setTimeout(() => playTone(165, 'sawtooth', 0.2, 0.12), 100);
+            },
+            win: () => {
+                [523, 659, 784, 1046].forEach((f, idx) => {
+                    setTimeout(() => playTone(f, 'triangle', 0.22, 0.18), idx * 120);
+                });
+            }
+        };
+
+        let cachedVoices = [];
+        let fallbackAudio = null;
+        const indoAudioCache = new Map();
+        window._currentUtterance = null; // Mencegah bug garbage collection di Chrome
+
+        function loadVoices() {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                cachedVoices = window.speechSynthesis.getVoices() || [];
+                window.speechSynthesis.onvoiceschanged = () => {
+                    cachedVoices = window.speechSynthesis.getVoices() || [];
+                };
+            } catch (e) {}
+        }
+
+        function speakWithBrowserTTS(text, lang, voiceObj = null, onError = null) {
+            if (!('speechSynthesis' in window)) {
+                if (onError) onError();
+                return;
+            }
+            const synth = window.speechSynthesis;
+            const doSpeak = () => {
+                try {
+                    if (synth.paused) synth.resume();
+                    const utter = new SpeechSynthesisUtterance(text);
+                    utter.lang = lang || 'id-ID';
+                    if (voiceObj) utter.voice = voiceObj;
+                    utter.rate = 0.95;
+                    utter.pitch = 1.0;
+                    utter.volume = 1.0;
+                    utter.onerror = () => {
+                        window._currentUtterance = null;
+                        if (onError) onError();
+                    };
+                    utter.onend = () => {
+                        window._currentUtterance = null;
+                    };
+                    window._currentUtterance = utter;
+                    synth.speak(utter);
+                } catch (e) {
+                    if (onError) onError();
+                }
+            };
+
+            if (synth.speaking || synth.pending) {
+                synth.cancel();
+                setTimeout(doSpeak, 60);
+            } else {
+                doSpeak();
+            }
+        }
+
+        function getIndoTtsUrl(cleanWord) {
+            return `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=id&q=${encodeURIComponent(cleanWord)}`;
+        }
+
+        function preloadIndoAudio(word) {
+            if (!word) return;
+            const cleanWord = String(word).trim().toLowerCase();
+            if (!cleanWord || indoAudioCache.has(cleanWord)) return;
+            try {
+                const audio = new Audio();
+                audio.preload = 'auto';
+                audio.referrerPolicy = 'no-referrer';
+                audio.src = getIndoTtsUrl(cleanWord);
+                audio.load();
+                indoAudioCache.set(cleanWord, audio);
+            } catch (e) {}
+        }
+
+        function preloadRoundVoices(roundPairs) {
+            if (state.currentPackKey !== 'indo_eng' && state.currentPackKey !== 'custom') return;
+            (roundPairs || []).forEach(p => preloadIndoAudio(p.word));
+        }
+
+        function playIndoFallbackAudio(cleanWord, voices) {
+            try {
+                if (fallbackAudio) {
+                    fallbackAudio.pause();
+                    fallbackAudio.currentTime = 0;
+                    fallbackAudio = null;
+                }
+                let audio = indoAudioCache.get(cleanWord);
+                if (!audio) {
+                    audio = new Audio(getIndoTtsUrl(cleanWord));
+                    audio.preload = 'auto';
+                    audio.referrerPolicy = 'no-referrer';
+                    indoAudioCache.set(cleanWord, audio);
+                } else {
+                    audio.currentTime = 0;
+                }
+                audio.volume = 1.0;
+                fallbackAudio = audio;
+                fallbackAudio.play().catch(() => {
+                    const msVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('ms'));
+                    speakWithBrowserTTS(cleanWord, msVoice ? msVoice.lang : 'id-ID', msVoice || null);
+                });
+            } catch (e) {
+                speakWithBrowserTTS(cleanWord, 'id-ID', null);
+            }
+        }
+
+        function speakWord(word, forceLang = null) {
+            if (!soundEnabled || !word) return;
+            const cleanWord = String(word).trim().toLowerCase();
+            if (!cleanWord) return;
+
+            const isIndo = forceLang === 'id'
+                ? true
+                : (forceLang === 'en' ? false : (state.currentPackKey === 'indo_eng' || state.currentPackKey === 'custom'));
+            const voices = cachedVoices.length
+                ? cachedVoices
+                : (('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : []);
+
+            if (isIndo) {
+                const indoVoice = voices.find(v => {
+                    const l = (v.lang || '').toLowerCase();
+                    return l === 'id-id' || l === 'id_id' || l.startsWith('id');
+                }) || voices.find(v => (v.lang || '').toLowerCase().startsWith('ms'));
+
+                if (indoVoice) {
+                    speakWithBrowserTTS(cleanWord, indoVoice.lang || 'id-ID', indoVoice, () => {
+                        playIndoFallbackAudio(cleanWord, voices);
+                    });
+                    return;
+                }
+
+                playIndoFallbackAudio(cleanWord, voices);
+            } else {
+                const enVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('en-us'))
+                    || voices.find(v => (v.lang || '').toLowerCase().startsWith('en'));
+                speakWithBrowserTTS(cleanWord, enVoice ? enVoice.lang : 'en-US', enVoice || null);
+            }
+        }
+
+        window.testVoice = () => {
+            if (!soundEnabled) {
+                window.toggleSound();
+            }
+            const voices = cachedVoices.length
+                ? cachedVoices
+                : (('speechSynthesis' in window) ? window.speechSynthesis.getVoices() : []);
+            const hasIndo = voices.some(v => (v.lang || '').toLowerCase().startsWith('id'));
+            SFX.correct();
+            speakWord('apel, rumah, bintang', 'id');
+            showToast(
+                hasIndo ? 'Tes suara memakai suara perangkat (id-ID)...' : 'Perangkat tanpa suara id-ID, memakai audio cadangan...',
+                'info'
+            );
+        };
+
+        window.toggleSound = () => {
+            soundEnabled = !soundEnabled;
+            if (!soundEnabled) {
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                if (fallbackAudio) {
+                    fallbackAudio.pause();
+                    fallbackAudio = null;
+                }
+            }
+            document.getElementById('soundToggleBtn').innerHTML = soundEnabled
+                ? '<i class="fas fa-volume-up text-sm"></i>'
+                : '<i class="fas fa-volume-mute text-sm text-slate-400"></i>';
+        };
+
+        // ============================================================
+        // 4. GLOBAL GAME STATE
+        // ============================================================
+        let state = {
+            mode: 'solo',
+            selectedSoloPack: 'classic',
+            selectedSoloRounds: 4,
+            currentPackKey: 'classic',
+            roomCode: null,
+            studentName: '',
+            playerId: null,
+            packPairs: [],
+            totalRounds: 4,
+            currentRound: 1,
+            roundPairs: [],
+            matches: [],
+            selectedLeft: null,
+            selectedRight: null,
+            score: 0,
+            mistakes: 0,
+            elapsedSeconds: 0,
+            timerInterval: null,
+            teacherRoomCode: null,
+            leaderboardUnsub: null,
+            isDragging: false,
+            dragFrom: null,
+            dragColor: '#0EA5E9'
+        };
+
+        const VIEWS = ['homeView', 'soloSetupView', 'studentJoinView', 'teacherView', 'gameView'];
+
+        function showView(id) {
+            VIEWS.forEach(v => {
+                const el = document.getElementById(v);
+                if (el) el.classList.toggle('hidden', v !== id);
+            });
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toastBox');
+            const content = document.getElementById('toastContent');
+            const icon = document.getElementById('toastIcon');
+            const text = document.getElementById('toastText');
+
+            text.textContent = msg;
+            content.className = 'px-5 py-2.5 rounded-2xl font-bold text-white shadow-xl border-2 border-white/50 text-sm sm:text-base flex items-center gap-2 pop-in ';
+            if (type === 'success') {
+                content.className += 'bg-green-600';
+                icon.className = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                content.className += 'bg-red-500';
+                icon.className = 'fas fa-exclamation-circle';
+            } else {
+                content.className += 'bg-sky-600';
+                icon.className = 'fas fa-info-circle';
+            }
+
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function buildPairsForRounds(basePairs, rounds) {
+            const needed = rounds * 4;
+            let pool = [];
+            while (pool.length < needed) {
+                pool = pool.concat(shuffle(basePairs));
+            }
+            return pool.slice(0, needed);
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // ============================================================
+        // 5. NAVIGATION & SOLO MODE
+        // ============================================================
+        window.goHome = () => {
+            SFX.tap();
+            stopTimer();
+            showView('homeView');
+        };
+
+        function renderSoloPacks() {
+            const grid = document.getElementById('soloPackGrid');
+            grid.innerHTML = Object.entries(WORD_PACKS).map(([key, pack]) => {
+                const isActive = state.selectedSoloPack === key;
+                return `
+                    <button type="button" onclick="selectSoloPack('${key}')"
+                        class="text-left p-4 rounded-2xl border-3 transition cursor-pointer bg-gradient-to-br ${pack.color} ${isActive ? 'ring-4 ring-amber-400 border-amber-500 scale-[1.02] shadow-md' : 'border-2 hover:scale-[1.01]'}">
+                        <div class="flex items-center justify-between">
+                            <span class="font-fredoka text-lg font-bold text-slate-800">${pack.title}</span>
+                            ${isActive ? '<span class="text-xs font-extrabold bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full">Dipilih</span>' : ''}
+                        </div>
+                        <p class="text-xs font-bold text-slate-600 mt-1">${pack.desc}</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.selectSoloPack = (key) => {
+            SFX.tap();
+            state.selectedSoloPack = key;
+            renderSoloPacks();
+        };
+
+        window.openSoloSetup = () => {
+            SFX.tap();
+            renderSoloPacks();
+            window.selectSoloRounds(state.selectedSoloRounds || 4);
+            showView('soloSetupView');
+        };
+
+        window.selectSoloRounds = (rounds) => {
+            SFX.tap();
+            state.selectedSoloRounds = rounds;
+            document.querySelectorAll('.solo-round-btn').forEach(btn => {
+                const isSelected = parseInt(btn.dataset.rounds, 10) === rounds;
+                if (isSelected) {
+                    btn.className = 'solo-round-btn btn-3d btn-blue font-bold px-4 py-2 rounded-xl text-sm';
+                } else {
+                    btn.className = 'solo-round-btn btn-3d bg-white text-slate-700 font-bold px-4 py-2 rounded-xl text-sm shadow-[0_3px_0_#CBD5E1]';
+                }
+            });
+        };
+
+        window.startSoloGame = () => {
+            SFX.tap();
+            state.mode = 'solo';
+            state.currentPackKey = state.selectedSoloPack;
+            state.roomCode = null;
+            state.studentName = '';
+            state.totalRounds = state.selectedSoloRounds || 4;
+            state.packPairs = buildPairsForRounds(WORD_PACKS[state.selectedSoloPack].pairs, state.totalRounds);
+            beginGameSession();
+        };
+
+        // ============================================================
+        // 6. STUDENT JOIN MODE (MULTIPLAYER)
+        // ============================================================
+        window.openStudentJoin = () => {
+            SFX.tap();
+            document.getElementById('joinErrorMsg').classList.add('hidden');
+            showView('studentJoinView');
+        };
+
+        window.joinTeacherRoom = async () => {
+            const nameInput = document.getElementById('studentNameInput');
+            const codeInput = document.getElementById('studentCodeInput');
+            const errEl = document.getElementById('joinErrorMsg');
+            const btn = document.getElementById('joinRoomBtn');
+
+            const name = nameInput.value.trim();
+            const code = codeInput.value.trim().toUpperCase();
+
+            errEl.classList.add('hidden');
+            if (!name) {
+                errEl.textContent = 'Mohon isi nama kamu terlebih dahulu.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (code.length < 4) {
+                errEl.textContent = 'Masukkan kode ruangan yang valid dari guru.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menghubungkan...';
+
+            try {
+                let roomData = null;
+
+                if (firebaseReady && db) {
+                    const snap = await getDoc(roomDoc(code));
+                    if (snap.exists()) {
+                        roomData = snap.data();
+                    }
+                } else {
+                    const localRoom = localStorage.getItem(`pasang_kata_room_${code}`);
+                    if (localRoom) roomData = JSON.parse(localRoom);
+                }
+
+                if (!roomData) {
+                    errEl.textContent = `Ruangan dengan kode "${code}" tidak ditemukan.`;
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+
+                state.mode = 'student';
+                state.studentName = name;
+                state.roomCode = code;
+                state.currentPackKey = roomData.packKey || 'classic';
+                state.totalRounds = roomData.totalRounds || 4;
+                state.packPairs = roomData.pairs || buildPairsForRounds(WORD_PACKS.classic.pairs, state.totalRounds);
+                state.playerId = `${code}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+                const playerPayload = {
+                    roomCode: code,
+                    name,
+                    status: 'playing',
+                    score: 0,
+                    timeSeconds: 0,
+                    updatedAt: Date.now()
+                };
+
+                if (firebaseReady && db) {
+                    await setDoc(playerDoc(state.playerId), playerPayload);
+                } else {
+                    saveLocalPlayer(code, state.playerId, playerPayload);
+                }
+
+                SFX.tap();
+                showToast(`Selamat datang, ${name}!`, 'success');
+                beginGameSession();
+            } catch (err) {
+                console.error(err);
+                errEl.textContent = 'Gagal masuk ruangan. Coba lagi.';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-door-open mr-2"></i> Masuk & Main Sekarang';
+            }
+        };
+
+        function saveLocalPlayer(code, playerId, payload) {
+            const key = `pasang_kata_players_${code}`;
+            const list = JSON.parse(localStorage.getItem(key) || '{}');
+            list[playerId] = payload;
+            localStorage.setItem(key, JSON.stringify(list));
+        }
+
+        async function syncStudentProgress(status = 'playing') {
+            if (state.mode !== 'student' || !state.playerId || !state.roomCode) return;
+            const payload = {
+                roomCode: state.roomCode,
+                name: state.studentName,
+                status,
+                score: state.score,
+                timeSeconds: state.elapsedSeconds,
+                updatedAt: Date.now()
+            };
+            try {
+                if (firebaseReady && db) {
+                    await updateDoc(playerDoc(state.playerId), {
+                        status: payload.status,
+                        score: payload.score,
+                        timeSeconds: payload.timeSeconds,
+                        updatedAt: payload.updatedAt
+                    });
+                } else {
+                    saveLocalPlayer(state.roomCode, state.playerId, payload);
+                }
+            } catch (err) {
+                console.warn('Sync error:', err);
+            }
+        }
+
+        // ============================================================
+        // 7. TEACHER MODE & LIVE LEADERBOARD
+        // ============================================================
+        window.openTeacherView = () => {
+            SFX.tap();
+            showView('teacherView');
+        };
+
+        window.exitTeacherView = () => {
+            SFX.tap();
+            if (state.leaderboardUnsub) {
+                state.leaderboardUnsub();
+                state.leaderboardUnsub = null;
+            }
+            showView('homeView');
+        };
+
+        window.toggleCustomPackEditor = () => {
+            const val = document.getElementById('teacherPackSelect').value;
+            document.getElementById('customPackEditor').classList.toggle('hidden', val !== 'custom');
+        };
+
+        window.createTeacherRoom = async () => {
+            const packKey = document.getElementById('teacherPackSelect').value;
+            const totalRounds = parseInt(document.getElementById('teacherRoundsSelect').value, 10) || 4;
+            let pairs = [];
+            let packLabel = '';
+
+            if (packKey === 'custom') {
+                const raw = document.getElementById('customPairsTextarea').value.trim();
+                const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+                const parsed = [];
+                lines.forEach(line => {
+                    const parts = line.split('|');
+                    if (parts.length >= 2) {
+                        const left = parts[0].trim();
+                        const word = parts[1].trim().toUpperCase();
+                        if (left && word) parsed.push({ left, word });
+                    }
+                });
+                if (parsed.length < 4) {
+                    showToast('Masukkan minimal 4 pasang kata kustom!', 'error');
+                    return;
+                }
+                pairs = buildPairsForRounds(parsed, totalRounds);
+                packLabel = '✨ Soal Kustom';
+            } else {
+                const p = WORD_PACKS[packKey];
+                pairs = buildPairsForRounds(p.pairs, totalRounds);
+                packLabel = p.title;
+            }
+
+            const code = generateRoomCode();
+            const roomData = {
+                code,
+                packKey,
+                packLabel,
+                totalRounds,
+                pairs,
+                createdAt: Date.now()
+            };
+
+            const btn = document.getElementById('createRoomBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Membuat...';
+
+            try {
+                if (firebaseReady && db) {
+                    await setDoc(roomDoc(code), roomData);
+                } else {
+                    localStorage.setItem(`pasang_kata_room_${code}`, JSON.stringify(roomData));
+                }
+
+                state.teacherRoomCode = code;
+                document.getElementById('activeRoomCode').textContent = code;
+                document.getElementById('activeRoomInfo').textContent = `Tema: ${packLabel} • ${totalRounds} Babak`;
+                document.getElementById('teacherSetupPanel').classList.add('hidden');
+                document.getElementById('teacherActivePanel').classList.remove('hidden');
+                document.getElementById('teacherStatusBadge').textContent = `Aktif: ${code}`;
+                document.getElementById('teacherStatusBadge').className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-green-100 text-green-800';
+
+                listenToLeaderboard(code);
+                SFX.correct();
+                showToast(`Ruangan ${code} berhasil dibuat!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal membuat ruangan.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-plus-circle mr-2"></i> Buat Ruangan & Kode';
+            }
+        };
+
+        window.newRoomPrompt = () => {
+            if (state.leaderboardUnsub) {
+                state.leaderboardUnsub();
+                state.leaderboardUnsub = null;
+            }
+            document.getElementById('teacherActivePanel').classList.add('hidden');
+            document.getElementById('teacherSetupPanel').classList.remove('hidden');
+            document.getElementById('teacherStatusBadge').textContent = 'Belum Ada Room';
+            document.getElementById('teacherStatusBadge').className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+        };
+
+        window.copyRoomCode = () => {
+            const code = document.getElementById('activeRoomCode').textContent.trim();
+            if (!code || code === '-----') return;
+            navigator.clipboard?.writeText(code).then(() => {
+                showToast(`Kode ${code} disalin!`, 'success');
+            }).catch(() => {
+                showToast(`Kode ruangan: ${code}`, 'info');
+            });
+        };
+
+        function listenToLeaderboard(code) {
+            if (state.leaderboardUnsub) {
+                state.leaderboardUnsub();
+                state.leaderboardUnsub = null;
+            }
+
+            if (firebaseReady && db) {
+                state.leaderboardUnsub = onSnapshot(playersCol(), (snapshot) => {
+                    const players = [];
+                    snapshot.forEach(docSnap => {
+                        const d = docSnap.data();
+                        if (d.roomCode === code) players.push(d);
+                    });
+                    renderLeaderboard(players);
+                }, (err) => {
+                    console.warn('Leaderboard listen error:', err);
+                });
+            } else {
+                const interval = setInterval(() => {
+                    const raw = JSON.parse(localStorage.getItem(`pasang_kata_players_${code}`) || '{}');
+                    renderLeaderboard(Object.values(raw));
+                }, 1500);
+                state.leaderboardUnsub = () => clearInterval(interval);
+            }
+        }
+
+        function renderLeaderboard(players) {
+            const sorted = [...players].sort((a, b) => {
+                if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+                return (a.timeSeconds || 9999) - (b.timeSeconds || 9999);
+            });
+
+            const total = sorted.length;
+            const finished = sorted.filter(p => p.status === 'finished').length;
+            const avg = total > 0 ? Math.round(sorted.reduce((sum, p) => sum + (p.score || 0), 0) / total) : 0;
+
+            document.getElementById('statTotalPlayers').textContent = total;
+            document.getElementById('statFinishedPlayers').textContent = finished;
+            document.getElementById('statAvgScore').textContent = avg;
+
+            const tbody = document.getElementById('leaderboardBody');
+            if (sorted.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-400">
+                            Menunggu murid bergabung dengan kode di atas...
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = sorted.map((p, i) => {
+                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+                const statusBadge = p.status === 'finished'
+                    ? '<span class="px-2.5 py-1 rounded-full text-xs bg-green-100 text-green-800">Selesai</span>'
+                    : '<span class="px-2.5 py-1 rounded-full text-xs bg-amber-100 text-amber-800">Bermain</span>';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-4 py-3 text-center text-lg">${medal}</td>
+                        <td class="px-4 py-3 text-slate-800">${escapeHtml(p.name || 'Murid')}</td>
+                        <td class="px-4 py-3 text-center">${statusBadge}</td>
+                        <td class="px-4 py-3 text-center text-amber-700 font-fredoka text-lg">${p.score || 0}</td>
+                        <td class="px-4 py-3 text-center text-sky-700 font-mono">${formatTime(p.timeSeconds || 0)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ============================================================
+        // 8. GAME SESSION & MATCHING BOARD
+        // ============================================================
+        function beginGameSession() {
+            state.currentRound = 1;
+            state.score = 0;
+            state.mistakes = 0;
+            state.elapsedSeconds = 0;
+
+            document.getElementById('hudModeBadge').textContent = state.mode === 'student'
+                ? `MURID • ${state.roomCode}`
+                : 'SOLO';
+            document.getElementById('hudScore').textContent = '0';
+            document.getElementById('hudTimer').textContent = '00:00';
+            document.getElementById('resultModal').classList.add('hidden');
+            document.getElementById('resultModal').classList.remove('flex');
+
+            showView('gameView');
+            startTimer();
+            loadRound(1);
+        }
+
+        function startTimer() {
+            stopTimer();
+            state.timerInterval = setInterval(() => {
+                state.elapsedSeconds++;
+                document.getElementById('hudTimer').textContent = formatTime(state.elapsedSeconds);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+        }
+
+        function loadRound(roundNum) {
+            state.currentRound = roundNum;
+            state.matches = [];
+            state.selectedLeft = null;
+            state.selectedRight = null;
+            state.isDragging = false;
+            state.dragFrom = null;
+
+            const startIdx = (roundNum - 1) * 4;
+            const roundItems = state.packPairs.slice(startIdx, startIdx + 4);
+            state.roundPairs = roundItems.map((item, idx) => ({
+                ...item,
+                pairId: idx,
+                color: LINE_COLORS[idx % LINE_COLORS.length]
+            }));
+
+            const leftOrder = shuffle(state.roundPairs.map((_, i) => i));
+            const rightOrder = shuffle(state.roundPairs.map((_, i) => i));
+
+            document.getElementById('hudRound').textContent = `${roundNum}/${state.totalRounds}`;
+
+            const leftCol = document.getElementById('leftColumn');
+            const rightCol = document.getElementById('rightColumn');
+
+            leftCol.innerHTML = leftOrder.map(pairIdx => {
+                const p = state.roundPairs[pairIdx];
+                return `
+                    <div class="match-card flex items-center justify-between px-3 sm:px-5 py-3 sm:py-4 cursor-pointer"
+                         data-side="left" data-idx="${pairIdx}" id="leftCard_${pairIdx}">
+                        <div class="flex-1 flex items-center justify-center">
+                            ${getLeftItemMarkup(p.left)}
+                        </div>
+                        <div class="connector-dot -mr-6 sm:-mr-8 flex-shrink-0"
+                             style="background-color: ${p.color.main};"
+                             data-side="left" data-idx="${pairIdx}"></div>
+                    </div>
+                `;
+            }).join('');
+
+            rightCol.innerHTML = rightOrder.map(pairIdx => {
+                const p = state.roundPairs[pairIdx];
+                return `
+                    <div class="match-card flex items-center justify-between px-3 sm:px-5 py-4 sm:py-5 cursor-pointer"
+                         data-side="right" data-idx="${pairIdx}" id="rightCard_${pairIdx}">
+                        <div class="connector-dot -ml-6 sm:-ml-8 flex-shrink-0"
+                             style="background-color: #94A3B8;"
+                             id="rightDot_${pairIdx}"
+                             data-side="right" data-idx="${pairIdx}"></div>
+                        <div class="flex-1 text-center font-fredoka text-lg sm:text-2xl font-bold text-slate-800 tracking-wide pointer-events-none select-none px-1">
+                            ${escapeHtml(p.word)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            attachBoardListeners();
+            preloadRoundVoices(state.roundPairs);
+            requestAnimationFrame(() => drawAllLines());
+        }
+
+        function attachBoardListeners() {
+            const cards = document.querySelectorAll('#matchingBoard .match-card');
+            cards.forEach(card => {
+                card.addEventListener('pointerdown', onCardPointerDown);
+            });
+        }
+
+        function isMatched(side, idx) {
+            return state.matches.some(m => side === 'left' ? m.leftIdx === idx : m.rightIdx === idx);
+        }
+
+        function onCardPointerDown(e) {
+            const card = e.currentTarget;
+            const side = card.dataset.side;
+            const idx = parseInt(card.dataset.idx, 10);
+            if (isMatched(side, idx)) return;
+
+            SFX.tap();
+
+            state.isDragging = true;
+            state.dragFrom = { side, idx };
+            state.dragColor = side === 'left' ? state.roundPairs[idx].color.main : '#0EA5E9';
+
+            handleTapSelection(side, idx);
+
+            window.addEventListener('pointermove', onBoardPointerMove);
+            window.addEventListener('pointerup', onBoardPointerUp);
+        }
+
+        function onBoardPointerMove(e) {
+            if (!state.isDragging || !state.dragFrom) return;
+            drawAllLines(e.clientX, e.clientY);
+        }
+
+        function onBoardPointerUp(e) {
+            window.removeEventListener('pointermove', onBoardPointerMove);
+            window.removeEventListener('pointerup', onBoardPointerUp);
+
+            if (state.isDragging && state.dragFrom) {
+                const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+                const targetCard = targetEl ? targetEl.closest('.match-card') : null;
+                if (targetCard) {
+                    const tSide = targetCard.dataset.side;
+                    const tIdx = parseInt(targetCard.dataset.idx, 10);
+                    if (tSide !== state.dragFrom.side && !isMatched(tSide, tIdx)) {
+                        const leftIdx = state.dragFrom.side === 'left' ? state.dragFrom.idx : tIdx;
+                        const rightIdx = state.dragFrom.side === 'right' ? state.dragFrom.idx : tIdx;
+                        tryMatch(leftIdx, rightIdx);
+                    }
+                }
+            }
+
+            state.isDragging = false;
+            state.dragFrom = null;
+            drawAllLines();
+        }
+
+        function handleTapSelection(side, idx) {
+            if (side === 'left') {
+                if (state.selectedLeft === idx) {
+                    state.selectedLeft = null;
+                } else {
+                    state.selectedLeft = idx;
+                }
+            } else {
+                if (state.selectedRight === idx) {
+                    state.selectedRight = null;
+                } else {
+                    state.selectedRight = idx;
+                }
+            }
+            updateSelectionStyles();
+
+            if (state.selectedLeft !== null && state.selectedRight !== null) {
+                tryMatch(state.selectedLeft, state.selectedRight);
+            }
+        }
+
+        function updateSelectionStyles() {
+            document.querySelectorAll('#matchingBoard .match-card').forEach(el => {
+                el.classList.remove('selected');
+            });
+            if (state.selectedLeft !== null) {
+                const el = document.getElementById(`leftCard_${state.selectedLeft}`);
+                if (el && !isMatched('left', state.selectedLeft)) el.classList.add('selected');
+            }
+            if (state.selectedRight !== null) {
+                const el = document.getElementById(`rightCard_${state.selectedRight}`);
+                if (el && !isMatched('right', state.selectedRight)) el.classList.add('selected');
+            }
+        }
+
+        function tryMatch(leftIdx, rightIdx) {
+            const leftCard = document.getElementById(`leftCard_${leftIdx}`);
+            const rightCard = document.getElementById(`rightCard_${rightIdx}`);
+
+            state.selectedLeft = null;
+            state.selectedRight = null;
+            updateSelectionStyles();
+
+            if (leftIdx === rightIdx) {
+                const pair = state.roundPairs[leftIdx];
+                state.matches.push({ leftIdx, rightIdx, color: pair.color.main });
+                state.score += 100;
+                document.getElementById('hudScore').textContent = state.score;
+
+                if (leftCard) leftCard.classList.add('matched');
+                if (rightCard) rightCard.classList.add('matched');
+                const rightDot = document.getElementById(`rightDot_${rightIdx}`);
+                if (rightDot) rightDot.style.backgroundColor = pair.color.main;
+
+                SFX.correct();
+                speakWord(pair.word);
+                drawAllLines();
+                syncStudentProgress('playing');
+
+                if (state.matches.length === state.roundPairs.length) {
+                    setTimeout(() => {
+                        if (state.currentRound < state.totalRounds) {
+                            showToast(`Babak ${state.currentRound} selesai! Lanjut...`, 'success');
+                            loadRound(state.currentRound + 1);
+                        } else {
+                            finishGame();
+                        }
+                    }, 900);
+                }
+            } else {
+                state.mistakes++;
+                state.score = Math.max(0, state.score - 15);
+                document.getElementById('hudScore').textContent = state.score;
+
+                if (leftCard) {
+                    leftCard.classList.add('wrong-shake');
+                    setTimeout(() => leftCard.classList.remove('wrong-shake'), 420);
+                }
+                if (rightCard) {
+                    rightCard.classList.add('wrong-shake');
+                    setTimeout(() => rightCard.classList.remove('wrong-shake'), 420);
+                }
+                SFX.wrong();
+                syncStudentProgress('playing');
+            }
+        }
+
+        function getDotCenter(side, idx) {
+            const boardRect = document.getElementById('matchingBoard').getBoundingClientRect();
+            const card = document.getElementById(`${side}Card_${idx}`);
+            if (!card) return null;
+            const dot = card.querySelector('.connector-dot');
+            const rect = (dot || card).getBoundingClientRect();
+            return {
+                x: rect.left - boardRect.left + rect.width / 2,
+                y: rect.top - boardRect.top + rect.height / 2
+            };
+        }
+
+        function buildCurvePath(p1, p2) {
+            const dx = Math.abs(p2.x - p1.x);
+            const c = Math.max(40, dx * 0.48);
+            const dir = p2.x >= p1.x ? 1 : -1;
+            return `M ${p1.x} ${p1.y} C ${p1.x + c * dir} ${p1.y}, ${p2.x - c * dir} ${p2.y}, ${p2.x} ${p2.y}`;
+        }
+
+        function drawAllLines(tempX = null, tempY = null) {
+            const svg = document.getElementById('linesSvg');
+            const board = document.getElementById('matchingBoard');
+            if (!svg || !board) return;
+
+            const defs = `
+                <defs>
+                    <filter id="lineShadow3D" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.28"/>
+                    </filter>
+                </defs>
+            `;
+
+            let paths = defs;
+            state.matches.forEach(m => {
+                const p1 = getDotCenter('left', m.leftIdx);
+                const p2 = getDotCenter('right', m.rightIdx);
+                if (!p1 || !p2) return;
+                const d = buildCurvePath(p1, p2);
+                paths += `
+                    <path d="${d}" fill="none" stroke="${m.color}" stroke-width="10" stroke-linecap="round" filter="url(#lineShadow3D)"/>
+                    <path d="${d}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3" stroke-linecap="round" transform="translate(0, -1.5)"/>
+                `;
+            });
+
+            if (state.isDragging && state.dragFrom && tempX !== null && tempY !== null) {
+                const boardRect = board.getBoundingClientRect();
+                const p1 = getDotCenter(state.dragFrom.side, state.dragFrom.idx);
+                const p2 = { x: tempX - boardRect.left, y: tempY - boardRect.top };
+                if (p1) {
+                    const d = buildCurvePath(p1, p2);
+                    paths += `
+                        <path d="${d}" fill="none" stroke="${state.dragColor}" stroke-width="8" stroke-linecap="round" stroke-dasharray="10 8" opacity="0.85"/>
+                    `;
+                }
+            }
+
+            svg.innerHTML = paths;
+        }
+
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('gameView').classList.contains('hidden')) {
+                drawAllLines();
+            }
+        });
+
+        // ============================================================
+        // 9. FINISH & MODALS
+        // ============================================================
+        async function finishGame() {
+            stopTimer();
+            SFX.win();
+
+            const timeBonus = Math.max(0, 120 - state.elapsedSeconds);
+            state.score += timeBonus;
+            document.getElementById('hudScore').textContent = state.score;
+
+            await syncStudentProgress('finished');
+
+            document.getElementById('resultScore').textContent = state.score;
+            document.getElementById('resultTime').textContent = formatTime(state.elapsedSeconds);
+            document.getElementById('resultSyncNotice').classList.toggle('hidden', state.mode !== 'student');
+
+            const modal = document.getElementById('resultModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.replayGame = () => {
+            SFX.tap();
+            document.getElementById('resultModal').classList.add('hidden');
+            document.getElementById('resultModal').classList.remove('flex');
+            if (state.mode === 'solo') {
+                startSoloGame();
+            } else {
+                state.packPairs = shuffle(state.packPairs);
+                beginGameSession();
+            }
+        };
+
+        window.goHomeFromResult = () => {
+            SFX.tap();
+            document.getElementById('resultModal').classList.add('hidden');
+            document.getElementById('resultModal').classList.remove('flex');
+            showView('homeView');
+        };
+
+        window.confirmExitGame = () => {
+            SFX.tap();
+            const m = document.getElementById('confirmModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+
+        window.closeConfirmModal = () => {
+            SFX.tap();
+            const m = document.getElementById('confirmModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.forceExitGame = () => {
+            SFX.tap();
+            stopTimer();
+            closeConfirmModal();
+            showView('homeView');
+        };
+
+        // Preload voices on first load
+        loadVoices();
+        preloadIndoAudio('apel, rumah, bintang');
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "TATA GIM — Play • Learn • Create",
+  "description": "Menata Pembelajaran, Menghidupkan Permainan. Ekosistem pembelajaran berbasis permainan untuk jenjang PAUD/TK, SD/MI, SMP/MTs, SMA/MA, dan SMK: TATA PLAY, TATA CREATE, TATA CLASS, dan TATA INSIGHT.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pulau Pancing Ceria 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Fredoka & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(180deg, #0ea5e9 0%, #5eead4 58%, #0284c7 100%);
+      user-select: none;
+    }
+    .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    /* Custom game button polish */
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .btn-3d:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(2px) scale(0.98);
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.28);
+    }
+    .glass-light {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.22);
+    }
+    /* Floating catch indicator animation */
+    @keyframes popBounce {
+      0% { transform: scale(0.7) translateY(16px); opacity: 0; }
+      60% { transform: scale(1.05) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popBounce 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .animate-strike {
+      animation: pulseRing 0.5s ease-in-out infinite;
+    }
+    /* Custom scrollbar for leaderboard */
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- Screen 1: Main Menu Overlay -->
+  <div id="screen-menu" class="fixed inset-0 z-30 flex items-center justify-center p-4 pointer-events-none">
+    <div class="glass-light rounded-3xl p-6 sm:p-8 w-full max-w-md text-center pointer-events-auto animate-pop">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold mb-3">
+        <span>🏝️ 3D Multiplayer Kelas</span>
+        <span>•</span>
+        <span>Laut Transparan</span>
+      </div>
+      <h1 class="font-game text-3xl sm:text-4xl font-bold text-slate-800 leading-tight mb-1">
+        Pulau Pancing <span class="text-sky-600">Ceria</span>
+      </h1>
+      <p class="text-sm text-slate-600 mb-6">
+        Pilih karakter boneka berjaket, memancing di pulau tropis transparan, dan jawab kuis seru!
+      </p>
+
+      <div class="flex flex-col gap-3">
+        <button id="btn-go-solo" type="button" class="btn-3d w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-lg font-semibold shadow-lg shadow-emerald-500/30 border-b-4 border-emerald-700">
+          🎣 Main Solo
+        </button>
+        <button id="btn-go-student" type="button" class="btn-3d w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-white font-game text-lg font-semibold shadow-lg shadow-sky-500/30 border-b-4 border-blue-800">
+          🎒 Mode Murid (Gabung Kode)
+        </button>
+        <button id="btn-go-teacher" type="button" class="btn-3d w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 font-game text-lg font-semibold shadow-lg shadow-amber-500/30 border-b-4 border-orange-600">
+          👩‍🏫 Mode Guru (Proyektor)
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-4">
+        Tips: Geser layar untuk memutar sudut kamera pulau &amp; melihat ikan di bawah laut.
+      </p>
+    </div>
+  </div>
+
+  <!-- Screen 2: Character Setup & Live 3D Preview (Solo / Student) -->
+  <div id="screen-setup" class="hidden fixed inset-0 z-30 flex items-end sm:items-center justify-end p-4 pointer-events-none">
+    <div class="glass-light rounded-3xl p-5 sm:p-6 w-full max-w-sm pointer-events-auto animate-pop max-h-[88vh] overflow-y-auto thin-scroll">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="setup-title" class="font-game text-xl font-bold text-slate-800">Dandani Bonekamu</h2>
+        <button id="btn-setup-back" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+          ← Kembali
+        </button>
+      </div>
+
+      <!-- Name input -->
+      <label class="block text-xs font-bold text-slate-600 mb-1">Nama Panggilan</label>
+      <input id="input-player-name" type="text" maxlength="16" placeholder="Contoh: Budi" value="Budi"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 mb-3" />
+
+      <!-- Room code input (only shown for Student Mode) -->
+      <div id="setup-room-wrap" class="hidden mb-3">
+        <label class="block text-xs font-bold text-slate-600 mb-1">Kode Ruang dari Guru</label>
+        <input id="input-room-code" type="text" maxlength="8" placeholder="Contoh: IKAN42"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-sky-900 font-bold tracking-widest uppercase text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+      </div>
+
+      <!-- Jacket Model Selector -->
+      <label class="block text-xs font-bold text-slate-600 mb-1.5">Model Jaket Boneka</label>
+      <div id="jacket-picker" class="grid grid-cols-2 gap-2 mb-3">
+        <button type="button" data-jacket="croc" class="jacket-btn p-2.5 rounded-xl border-2 border-sky-500 bg-sky-50 text-left transition">
+          <div class="text-lg leading-none mb-1">🐊</div>
+          <div class="text-xs font-bold text-slate-800">Buaya</div>
+        </button>
+        <button type="button" data-jacket="fish" class="jacket-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-left transition">
+          <div class="text-lg leading-none mb-1">🐠</div>
+          <div class="text-xs font-bold text-slate-800">Ikan</div>
+        </button>
+        <button type="button" data-jacket="fruit" class="jacket-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-left transition">
+          <div class="text-lg leading-none mb-1">🍓</div>
+          <div class="text-xs font-bold text-slate-800">Stroberi</div>
+        </button>
+        <button type="button" data-jacket="bear" class="jacket-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-left transition">
+          <div class="text-lg leading-none mb-1">🐻</div>
+          <div class="text-xs font-bold text-slate-800">Beruang</div>
+        </button>
+      </div>
+
+      <!-- Jacket Color Picker -->
+      <label class="block text-xs font-bold text-slate-600 mb-1.5">Warna Jaket</label>
+      <div id="color-picker" class="flex flex-wrap gap-2 mb-5"></div>
+
+      <button id="btn-start-play" type="button" class="btn-3d w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 text-white font-game text-lg font-semibold shadow-lg border-b-4 border-emerald-700">
+        Mulai Memancing! 🎣
+      </button>
+    </div>
+  </div>
+
+  <!-- Screen 3: HUD for Solo / Student Mode -->
+  <div id="hud-play" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top bar -->
+    <div class="flex flex-wrap items-start justify-between gap-2 p-3 sm:p-4">
+      <div class="glass-panel rounded-2xl px-4 py-2.5 text-white flex items-center gap-3 pointer-events-auto">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-sky-200 font-semibold">Pemain</div>
+          <div id="hud-player-name" class="font-game text-base sm:text-lg leading-tight font-bold">Budi</div>
+        </div>
+        <div class="w-px h-7 bg-white/25"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-amber-200 font-semibold">Skor</div>
+          <div id="hud-score" class="font-game text-base sm:text-lg leading-tight font-bold text-amber-300">0</div>
+        </div>
+        <div class="w-px h-7 bg-white/25 hidden sm:block"></div>
+        <div class="hidden sm:block">
+          <div class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">Tangkapan</div>
+          <div id="hud-catch-count" class="font-game text-base sm:text-lg leading-tight font-bold text-emerald-300">0</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <span id="hud-room-badge" class="hidden glass-panel rounded-2xl px-3 py-2 text-xs font-bold text-sky-200">
+          Ruang: <span id="hud-room-code" class="text-white tracking-wider">----</span>
+        </span>
+        <button id="btn-toggle-cam" type="button" class="btn-3d glass-panel rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-white">
+          🌊 Sudut: Normal
+        </button>
+        <button id="btn-play-exit" type="button" class="btn-3d glass-panel rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold text-rose-200 hover:text-white">
+          Keluar
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Center Fishing Controls -->
+    <div class="fixed bottom-16 sm:bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2.5 w-full max-w-xs px-4 pointer-events-auto">
+      <!-- Status pill -->
+      <div id="fish-status-pill" class="glass-panel rounded-full px-4 py-1 text-xs font-bold text-white tracking-wide">
+        Siap melempar kail!
+      </div>
+
+      <!-- Timing Bar (visible during REEL phase) -->
+      <div id="reel-bar-wrap" class="hidden w-full glass-panel rounded-2xl p-2.5">
+        <div class="text-[11px] font-bold text-center text-amber-300 mb-1.5">
+          Tekan saat penanda di zona hijau!
+        </div>
+        <div class="relative h-6 w-full rounded-full bg-slate-800/90 overflow-hidden border border-white/25">
+          <div id="reel-target-zone" class="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-400 to-lime-400 rounded-full opacity-90" style="left: 35%; width: 28%;"></div>
+          <div id="reel-cursor" class="absolute top-0 bottom-0 w-2 bg-white rounded-full shadow-[0_0_8px_#fff]" style="left: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Main Fishing Action Button -->
+      <button id="btn-fish-action" type="button" class="btn-3d w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-lg font-bold shadow-xl border-b-4 border-emerald-700">
+        🎣 Lempar Kail
+      </button>
+    </div>
+
+    <!-- Recent Catch Card (right side on desktop) -->
+    <div id="last-catch-card" class="hidden fixed right-4 bottom-20 sm:bottom-5 glass-panel rounded-2xl p-3 text-white w-48 pointer-events-auto">
+      <div class="text-[10px] uppercase tracking-wider text-sky-200 font-semibold mb-1">Tangkapan Terakhir</div>
+      <div class="flex items-center gap-2.5">
+        <div id="last-catch-emoji" class="text-2xl">🐠</div>
+        <div>
+          <div id="last-catch-name" class="text-xs font-bold leading-tight">Ikan Tropis</div>
+          <div id="last-catch-pts" class="text-[11px] text-amber-300 font-bold">+25 poin</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 4: Teacher Mode HUD (Projector View) -->
+  <div id="hud-teacher" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top Teacher Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
+      <div class="glass-panel rounded-2xl px-4 py-2.5 text-white flex flex-wrap items-center gap-3 pointer-events-auto">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-amber-200 font-semibold">Kode Ruang Kelas</div>
+          <div class="flex items-center gap-2">
+            <span id="teacher-room-code" class="font-game text-2xl font-bold tracking-widest text-amber-300">IKAN42</span>
+            <button id="btn-copy-code" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white transition">
+              Salin
+            </button>
+          </div>
+        </div>
+        <div class="w-px h-8 bg-white/25"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-sky-200 font-semibold">Waktu Ronde</div>
+          <div id="teacher-timer" class="font-game text-2xl font-bold text-white">03:00</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-timer-start" type="button" class="btn-3d px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-white">
+            Mulai
+          </button>
+          <button id="btn-timer-reset" type="button" class="btn-3d px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <button id="btn-teacher-rotate" type="button" class="btn-3d glass-panel rounded-2xl px-3.5 py-2 text-xs font-bold text-amber-300">
+          🔄 Auto-Rotate: ON
+        </button>
+        <button id="btn-teacher-cam" type="button" class="btn-3d glass-panel rounded-2xl px-3.5 py-2 text-xs font-bold text-white">
+          🌊 Sudut: Normal
+        </button>
+        <button id="btn-teacher-quiz" type="button" class="btn-3d glass-panel rounded-2xl px-3.5 py-2 text-xs font-bold text-emerald-300">
+          ➕ Tambah Kuis
+        </button>
+        <button id="btn-teacher-exit" type="button" class="btn-3d glass-panel rounded-2xl px-3 py-2 text-xs font-bold text-rose-200">
+          Keluar
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Leaderboard Panel -->
+    <div class="fixed right-3 sm:right-4 top-24 glass-panel rounded-3xl p-4 w-64 sm:w-72 max-h-[68vh] flex flex-col pointer-events-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-game text-lg font-bold text-white flex items-center gap-1.5">
+          🏆 Papan Peringkat
+        </h3>
+        <span id="teacher-player-count" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/30 text-sky-200">
+          0 murid
+        </span>
+      </div>
+      <div id="teacher-leaderboard" class="flex flex-col gap-2 overflow-y-auto thin-scroll pr-1">
+        <div class="text-xs text-slate-300 text-center py-6">
+          Menunggu murid bergabung dengan kode ruang...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Educational Quiz -->
+  <div id="modal-quiz" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-light rounded-3xl p-6 w-full max-w-md animate-pop">
+      <div class="flex items-center justify-between mb-2">
+        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+          🧠 Kuis Bonus +20 Poin
+        </span>
+        <span id="quiz-fish-badge" class="text-xs font-bold text-sky-700">🐠 Ikan Tropis</span>
+      </div>
+      <h3 id="quiz-question" class="font-game text-lg sm:text-xl font-bold text-slate-800 mb-4 leading-snug">
+        Berapa hasil dari 7 × 6?
+      </h3>
+      <div id="quiz-options" class="grid grid-cols-1 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Teacher Add Custom Quiz -->
+  <div id="modal-add-quiz" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-light rounded-3xl p-6 w-full max-w-md animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-game text-xl font-bold text-slate-800">Tambah Soal Kuis Kustom</h3>
+        <button id="btn-close-add-quiz" type="button" class="text-slate-500 hover:text-slate-800 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <input id="custom-q-text" type="text" placeholder="Tulis pertanyaan..."
+          class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        <input id="custom-q-a" type="text" placeholder="Pilihan A (Jawaban Benar)"
+          class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input id="custom-q-b" type="text" placeholder="Pilihan B"
+          class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        <input id="custom-q-c" type="text" placeholder="Pilihan C"
+          class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        <button id="btn-save-custom-quiz" type="button" class="btn-3d w-full py-2.5 rounded-xl bg-sky-600 text-white font-bold text-sm mt-2">
+          Simpan ke Bank Kuis
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. GLOBAL STATE & CONFIGURATION
+    // =========================================================================
+    const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'pulau-pancing-ceria';
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+    let isCloudReady = false;
+    let unsubRoomPlayers = null;
+    let unsubCustomQuiz = null;
+
+    // Game mode: 'menu' | 'setup' | 'solo' | 'student' | 'teacher'
+    let gameMode = 'menu';
+    let setupTargetMode = 'solo';
+    let currentRoomCode = '';
+    let localPlayer = {
+      id: 'p_' + Math.random().toString(36).slice(2, 9),
+      name: 'Budi',
+      jacket: 'croc',
+      color: '#22c55e',
+      score: 0,
+      catches: 0
+    };
+
+    const JACKET_COLORS = [
+      '#22c55e', '#38bdf8', '#f43f5e', '#fbbf24',
+      '#a855f7', '#fb923c', '#14b8a6', '#ec4899'
+    ];
+
+    const FISH_CATALOG = [
+      { name: 'Ikan Kecil', emoji: '🐟', pts: 10, color: '#38bdf8', weight: 32 },
+      { name: 'Ikan Tropis', emoji: '🐠', pts: 25, color: '#fb923c', weight: 28 },
+      { name: 'Ikan Buntal', emoji: '🐡', pts: 40, color: '#facc15', weight: 16 },
+      { name: 'Gurita Ungu', emoji: '🐙', pts: 55, color: '#a855f7', weight: 10 },
+      { name: 'Ikan Emas Legendaris', emoji: '👑', pts: 100, color: '#f59e0b', weight: 6 },
+      { name: 'Sepatu Bot Bekas', emoji: '👢', pts: 0, color: '#78716c', weight: 8, isZonk: true }
+    ];
+
+    const QUIZ_BANK = [
+      { q: 'Berapa hasil dari 8 × 7?', options: ['56', '54', '48'], answer: 0 },
+      { q: 'Planet terbesar di tata surya kita adalah...', options: ['Jupiter', 'Mars', 'Venus'], answer: 0 },
+      { q: 'Ikan bernapas di dalam air menggunakan...', options: ['Insang', 'Paru-paru', 'Kulit'], answer: 0 },
+      { q: 'Ibu kota negara Indonesia adalah...', options: ['Jakarta', 'Surabaya', 'Bandung'], answer: 0 },
+      { q: 'Air membeku menjadi es pada suhu...', options: ['0°C', '100°C', '25°C'], answer: 0 },
+      { q: 'Hewan laut bertentakel delapan disebut...', options: ['Gurita', 'Lumba-lumba', 'Pari'], answer: 0 },
+      { q: 'Berapa sisi yang dimiliki oleh sebuah segi enam?', options: ['6 sisi', '5 sisi', '8 sisi'], answer: 0 }
+    ];
+
+    // Fishing state machine: 'idle' | 'casting' | 'waiting' | 'strike' | 'reel'
+    let fishState = 'idle';
+    let fishTimer = 0;
+    let reelCursorPos = 0;
+    let reelCursorDir = 1;
+    let reelTargetStart = 35;
+    let reelTargetWidth = 28;
+    let currentCatch = null;
+
+    // Teacher state
+    let autoRotate = true;
+    let teacherSeconds = 180;
+    let teacherTimerInterval = null;
+    let isUnderwaterView = false;
+    let remotePlayersMap = new Map();
+
+    // =========================================================================
+    // 2. THREE.JS SCENE GLOBALS
+    // =========================================================================
+    let scene, camera, renderer, clock;
+    let worldGroup, waterSurface, seabedGroup, bubbleGroup, cloudGroup, causticsMesh;
+    let sunLight, hemiLight, rimLight, underLight, sunDisc, starField;
+    let currentTimeMood = 'morning';
+    let textures = {};
+
+    const lanternLights = [];
+    const lanternBulbs = [];
+    const splashParticles = [];
+    const rippleRings = [];
+    const schoolFishGroups = [];
+    const swimFishList = [];
+    const seaweedList = [];
+
+    let localCharacterGroup = null;
+    let rodTipWorld = new THREE.Vector3(8.4, 1.8, 0);
+    let bobberMesh = null;
+    let fishingLine = null;
+    const remoteCharacterGroups = new Map();
+
+    // Orbit camera state
+    let camYaw = 0.72;
+    let camPitch = 0.42;
+    let camDist = 17.5;
+    let targetCamYaw = 0.72;
+    let targetCamPitch = 0.42;
+    let targetCamDist = 17.5;
+    let camLookAt = new THREE.Vector3(0, 0.2, 0);
+    let targetLookAt = new THREE.Vector3(0, 0.2, 0);
+    let isDragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    // Web Audio API
+    let ambientAudioCtx = null;
+    let ambientGainNode = null;
+    let isAmbientOn = false;
+
+    // =========================================================================
+    // 3. PROCEDURAL CANVAS TEXTURES
+    // =========================================================================
+    function createNoiseTexture(baseColor, speckColors, size = 256, count = 1800, repeat = 2) {
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = speckColors[i % speckColors.length];
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const r = 1 + Math.random() * 2.4;
+        ctx.globalAlpha = 0.14 + Math.random() * 0.22;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeat, repeat);
+      return tex;
+    }
+
+    function createWoodTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = 256;
+      cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#c88a4b';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 32) {
+        ctx.fillStyle = y % 64 === 0 ? '#b87638' : '#d99e5f';
+        ctx.fillRect(0, y, 256, 30);
+        ctx.strokeStyle = 'rgba(92, 52, 20, 0.25)';
+        for (let g = 0; g < 18; g++) {
+          ctx.beginPath();
+          ctx.moveTo(0, y + Math.random() * 28);
+          ctx.bezierCurveTo(85, y + Math.random() * 28, 170, y + Math.random() * 28, 256, y + Math.random() * 28);
+          ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createCausticsTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = 256;
+      cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 26; i++) {
+        const cx = Math.random() * 256;
+        const cy = Math.random() * 256;
+        const rx = 20 + Math.random() * 34;
+        const ry = 14 + Math.random() * 28;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    function initTextures() {
+      textures.sand = createNoiseTexture('#ffe4a3', ['#ffd275', '#fff5d6', '#f5be6b'], 256, 2200, 3);
+      textures.grass = createNoiseTexture('#38e86b', ['#20d157', '#16bf4d', '#86ff9f'], 256, 2400, 3);
+      textures.wood = createWoodTexture();
+      textures.bark = createNoiseTexture('#b0723b', ['#8f5829', '#c9884f', '#7a471f'], 128, 900, 1);
+      textures.rock = createNoiseTexture('#cbd5e1', ['#94a3b8', '#e2e8f0', '#64748b'], 128, 1200, 1);
+      textures.caustics = createCausticsTexture();
+    }
+
+    // =========================================================================
+    // 4. INIT THREE.JS SCENE
+    // =========================================================================
+    function initScene() {
+      initTextures();
+      clock = new THREE.Clock();
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2('#9ee8ff', 0.0052);
+
+      const container = document.getElementById('canvas-container');
+      camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
+      camera.position.set(14, 10, 14);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.24;
+      container.appendChild(renderer.domElement);
+
+      // Vibrant tropical 3-point lighting + turquoise underwater glow
+      hemiLight = new THREE.HemisphereLight('#ffffff', '#06b6d4', 1.12);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight('#fff8e1', 1.95);
+      sunLight.position.set(18, 24, 15);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.bias = -0.0004;
+      sunLight.shadow.camera.near = 4;
+      sunLight.shadow.camera.far = 70;
+      const sc = 18;
+      sunLight.shadow.camera.left = -sc;
+      sunLight.shadow.camera.right = sc;
+      sunLight.shadow.camera.top = sc;
+      sunLight.shadow.camera.bottom = -sc;
+      scene.add(sunLight);
+
+      rimLight = new THREE.DirectionalLight('#a5f3fc', 0.78);
+      rimLight.position.set(-16, 10, -14);
+      scene.add(rimLight);
+
+      underLight = new THREE.PointLight('#22d3ee', 1.75, 36);
+      underLight.position.set(0, -3.2, 0);
+      scene.add(underLight);
+
+      sunDisc = new THREE.Mesh(
+        new THREE.SphereGeometry(2.6, 20, 16),
+        new THREE.MeshBasicMaterial({ color: '#fef3c7' })
+      );
+      sunDisc.position.set(42, 40, -36);
+      scene.add(sunDisc);
+
+      buildStarField();
+
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      buildIsland();
+      buildTransparentOcean();
+      buildUnderwaterWorld();
+      buildClouds();
+      buildBobberAndLine();
+      initEnhancementControls();
+      attachPointerOrbit();
+
+      // Build initial local doll character for live preview on menu/setup
+      rebuildLocalCharacter();
+
+      window.addEventListener('resize', onResize);
+      animate();
+    }
+
+    function buildStarField() {
+      const starGeo = new THREE.BufferGeometry();
+      const count = 420;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI * 0.44;
+        const r = 68 + Math.random() * 24;
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi) + 8;
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: '#f8fafc',
+        size: 0.45,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false
+      });
+      starField = new THREE.Points(starGeo, starMat);
+      scene.add(starField);
+    }
+
+    // =========================================================================
+    // 5. ISLAND, TREES, DOCK & LANTERNS
+    // =========================================================================
+    function buildIsland() {
+      const island = new THREE.Group();
+
+      // Sandy beach base tapering underwater so it looks realistic through transparent ocean
+      const sandGeo = new THREE.CylinderGeometry(5.6, 8.8, 3.6, 40);
+      const sandMat = new THREE.MeshStandardMaterial({
+        map: textures.sand,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+      const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+      sandMesh.position.y = -1.45;
+      sandMesh.receiveShadow = true;
+      sandMesh.castShadow = true;
+      island.add(sandMesh);
+
+      // Soft rounded grass cap
+      const grassGeo = new THREE.CylinderGeometry(4.35, 5.15, 0.72, 36);
+      const grassMat = new THREE.MeshStandardMaterial({
+        map: textures.grass,
+        roughness: 0.85,
+        metalness: 0.02
+      });
+      const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+      grassMesh.position.y = 0.56;
+      grassMesh.receiveShadow = true;
+      grassMesh.castShadow = true;
+      island.add(grassMesh);
+
+      // Coconut palm trees
+      createPalmTree(-2.1, 0.85, -1.6, 1.15, 0.14);
+      createPalmTree(-2.7, 0.85, 1.4, 0.95, -0.18);
+      createPalmTree(1.2, 0.85, -2.8, 1.05, 0.12);
+
+      // Smooth beach rocks
+      const rockMat = new THREE.MeshStandardMaterial({ map: textures.rock, roughness: 0.85 });
+      const rockSpecs = [
+        [2.6, 0.5, 2.2, 0.55],
+        [3.1, 0.42, 1.6, 0.35],
+        [-3.4, 0.45, -0.2, 0.48],
+        [-1.1, 0.48, 3.5, 0.42],
+        [0.4, 0.52, -3.7, 0.5]
+      ];
+      rockSpecs.forEach(([x, y, z, r]) => {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), rockMat);
+        rock.position.set(x, y, z);
+        rock.scale.set(1.2, 0.72, 1.0);
+        rock.rotation.set(Math.random(), Math.random(), Math.random());
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        island.add(rock);
+      });
+
+      // Wooden Dock extending over the transparent water
+      const dockGroup = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({
+        map: textures.wood,
+        roughness: 0.78,
+        metalness: 0.05
+      });
+
+      // Horizontal planks
+      const plankGeo = new THREE.BoxGeometry(0.32, 0.12, 1.25);
+      for (let i = 0; i < 11; i++) {
+        const plank = new THREE.Mesh(plankGeo, woodMat);
+        plank.position.set(4.55 + i * 0.36, 0.36, 0);
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        dockGroup.add(plank);
+      }
+
+      // Side support beams
+      const beamGeo = new THREE.BoxGeometry(4.0, 0.16, 0.14);
+      [-0.48, 0.48].forEach((bz) => {
+        const beam = new THREE.Mesh(beamGeo, woodMat);
+        beam.position.set(6.35, 0.25, bz);
+        dockGroup.add(beam);
+      });
+
+      // Dock pillars going down into the transparent water
+      const postGeo = new THREE.CylinderGeometry(0.11, 0.11, 3.8, 12);
+      [5.8, 7.6].forEach((px) => {
+        [-0.45, 0.45].forEach((pz) => {
+          const post = new THREE.Mesh(postGeo, woodMat);
+          post.position.set(px, -1.25, pz);
+          post.castShadow = true;
+          dockGroup.add(post);
+        });
+      });
+
+      createDockLantern(7.7, 0.38, -0.45, woodMat);
+      createDockLantern(7.7, 0.38, 0.45, woodMat);
+
+      island.add(dockGroup);
+      worldGroup.add(island);
+    }
+
+    function createPalmTree(x, y, z, scale = 1, lean = 0.12) {
+      const palm = new THREE.Group();
+      const trunkMat = new THREE.MeshStandardMaterial({ map: textures.bark, roughness: 0.9 });
+      let px = 0, py = 0;
+      for (let i = 0; i < 6; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.18 - i * 0.015, 0.21 - i * 0.015, 0.65, 10), trunkMat);
+        seg.position.set(px, py + 0.3, 0);
+        seg.rotation.z = -lean * (i + 1) * 0.35;
+        seg.castShadow = true;
+        palm.add(seg);
+        px += Math.sin(lean * (i + 1) * 0.35) * 0.56;
+        py += 0.56;
+      }
+
+      // Fronds
+      const leafMat = new THREE.MeshStandardMaterial({ color: '#22d95c', roughness: 0.52, side: THREE.DoubleSide });
+      const leafGeo = new THREE.ConeGeometry(0.42, 2.3, 6);
+      leafGeo.scale(1, 1, 0.18);
+      leafGeo.rotateX(Math.PI / 2);
+      leafGeo.translate(0, 0, 1.05);
+
+      for (let i = 0; i < 7; i++) {
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        leaf.position.set(px, py + 0.15, 0);
+        leaf.rotation.y = (i / 7) * Math.PI * 2;
+        leaf.rotation.x = 0.32 + (i % 2) * 0.18;
+        leaf.castShadow = true;
+        palm.add(leaf);
+      }
+
+      // Coconuts
+      const nutMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.8 });
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        const nut = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), nutMat);
+        nut.position.set(px + Math.cos(a) * 0.2, py - 0.05, Math.sin(a) * 0.2);
+        palm.add(nut);
+      }
+
+      palm.position.set(x, y, z);
+      palm.scale.setScalar(scale);
+      worldGroup.add(palm);
+    }
+
+    function createDockLantern(x, y, z, woodMat) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.55, 8), woodMat);
+      pole.position.set(x, y + 0.72, z);
+      pole.castShadow = true;
+      worldGroup.add(pole);
+
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: '#fef08a',
+        emissive: '#f59e0b',
+        emissiveIntensity: 0.15,
+        roughness: 0.2
+      });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bulbMat);
+      bulb.position.set(x, y + 1.56, z);
+      worldGroup.add(bulb);
+      lanternBulbs.push(bulb);
+
+      const cap = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.16, 8),
+        new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.6, metalness: 0.4 })
+      );
+      cap.position.set(x, y + 1.72, z);
+      worldGroup.add(cap);
+
+      const light = new THREE.PointLight('#fbbf24', 0.0, 9);
+      light.position.set(x, y + 1.56, z);
+      worldGroup.add(light);
+      lanternLights.push(light);
+    }
+
+    // =========================================================================
+    // 6. TRANSPARENT OCEAN & UNDERWATER ECOSYSTEM
+    // =========================================================================
+    function buildTransparentOcean() {
+      const waterGeo = new THREE.CircleGeometry(36, 64, 0, Math.PI * 2);
+      waterGeo.rotateX(-Math.PI / 2);
+
+      // Crystal-clear transparent ocean so corals & fish below are clearly visible
+      const waterMat = new THREE.MeshPhysicalMaterial({
+        color: '#06d6f0',
+        transparent: true,
+        opacity: 0.36,
+        roughness: 0.06,
+        metalness: 0.04,
+        reflectivity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      waterSurface = new THREE.Mesh(waterGeo, waterMat);
+      waterSurface.position.y = 0.0;
+      worldGroup.add(waterSurface);
+
+      // Subtle translucent white shore foam ring around island
+      const foamGeo = new THREE.RingGeometry(5.9, 6.45, 48);
+      foamGeo.rotateX(-Math.PI / 2);
+      const foamMat = new THREE.MeshBasicMaterial({
+        color: '#e0f2fe',
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false
+      });
+      const foam = new THREE.Mesh(foamGeo, foamMat);
+      foam.position.y = 0.03;
+      worldGroup.add(foam);
+    }
+
+    function buildUnderwaterWorld() {
+      seabedGroup = new THREE.Group();
+
+      // Seabed floor visible beneath transparent ocean
+      const bedGeo = new THREE.CircleGeometry(18, 48);
+      bedGeo.rotateX(-Math.PI / 2);
+      const bedMat = new THREE.MeshStandardMaterial({
+        map: textures.sand,
+        color: '#18c2e0',
+        roughness: 0.88
+      });
+      const seabed = new THREE.Mesh(bedGeo, bedMat);
+      seabed.position.y = -5.2;
+      seabed.receiveShadow = true;
+      seabedGroup.add(seabed);
+
+      // Animated sunlight caustics shimmering across the seabed
+      causticsMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(15.2, 42),
+        new THREE.MeshBasicMaterial({
+          map: textures.caustics,
+          transparent: true,
+          opacity: 0.58,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      causticsMesh.rotation.x = -Math.PI / 2;
+      causticsMesh.position.y = -5.12;
+      seabedGroup.add(causticsMesh);
+
+      // Colorful coral reefs
+      const coralColors = ['#ff4d7d', '#ff85c0', '#ffd43b', '#b16cff', '#2af598', '#ff7e33'];
+      for (let i = 0; i < 20; i++) {
+        const angle = (i / 20) * Math.PI * 2 + Math.random() * 0.25;
+        const r = 7.4 + Math.random() * 5.2;
+        const coral = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: coralColors[i % coralColors.length],
+          roughness: 0.72
+        });
+        const branches = 3 + (i % 3);
+        for (let b = 0; b < branches; b++) {
+          const h = 0.7 + Math.random() * 0.9;
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, h, 8), mat);
+          cone.position.set((Math.random() - 0.5) * 0.5, h / 2, (Math.random() - 0.5) * 0.5);
+          cone.rotation.z = (Math.random() - 0.5) * 0.45;
+          coral.add(cone);
+        }
+        coral.position.set(Math.cos(angle) * r, -5.2, Math.sin(angle) * r);
+        seabedGroup.add(coral);
+      }
+
+      // Swaying seaweed
+      const weedMat = new THREE.MeshStandardMaterial({ color: '#14e095', roughness: 0.55 });
+      for (let i = 0; i < 18; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = 7.2 + Math.random() * 5.8;
+        const h = 1.6 + Math.random() * 1.6;
+        const weed = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, h, 6), weedMat);
+        weed.position.set(Math.cos(angle) * r, -5.2 + h / 2, Math.sin(angle) * r);
+        weed.userData = { phase: Math.random() * Math.PI * 2 };
+        seabedGroup.add(weed);
+        seaweedList.push(weed);
+      }
+
+      // Rising bubbles
+      bubbleGroup = new THREE.Group();
+      const bubbleMat = new THREE.MeshBasicMaterial({
+        color: '#e0f2fe',
+        transparent: true,
+        opacity: 0.55
+      });
+      for (let i = 0; i < 28; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 6.8 + Math.random() * 5.5;
+        const bub = new THREE.Mesh(new THREE.SphereGeometry(0.06 + Math.random() * 0.08, 8, 6), bubbleMat);
+        bub.position.set(Math.cos(a) * r, -5.0 + Math.random() * 4.5, Math.sin(a) * r);
+        bub.userData = { speed: 0.45 + Math.random() * 0.55 };
+        bubbleGroup.add(bub);
+      }
+      seabedGroup.add(bubbleGroup);
+
+      // Individual larger tropical fish swimming around the island
+      const fishColors = ['#ff7a18', '#ffe119', '#ff3366', '#00d4ff', '#c04dff', '#1ef0c3'];
+      for (let i = 0; i < 18; i++) {
+        const fish = create3DFish(fishColors[i % fishColors.length], 0.85 + Math.random() * 0.65);
+        const radius = 7.2 + Math.random() * 5.6;
+        const depth = -1.2 - Math.random() * 3.1;
+        fish.userData = {
+          radius,
+          depth,
+          angle: Math.random() * Math.PI * 2,
+          speed: 0.22 + Math.random() * 0.28,
+          dir: i % 2 === 0 ? 1 : -1,
+          phase: Math.random() * Math.PI * 2
+        };
+        seabedGroup.add(fish);
+        swimFishList.push(fish);
+      }
+
+      // Cohesive schooling fish formations
+      buildFishSchools();
+
+      worldGroup.add(seabedGroup);
+    }
+
+    function create3DFish(colorHex, scale = 1) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.2 });
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), bodyMat);
+      body.scale.set(1.5, 0.9, 0.5);
+      g.add(body);
+
+      const tailMat = new THREE.MeshStandardMaterial({ color: '#fef08a', roughness: 0.4 });
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.34, 6), tailMat);
+      tail.rotation.z = Math.PI / 2;
+      tail.position.x = -0.46;
+      g.add(tail);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+      [-0.12, 0.12].forEach((ez) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), eyeMat);
+        eye.position.set(0.28, 0.08, ez);
+        g.add(eye);
+      });
+
+      g.userData.tail = tail;
+      g.scale.setScalar(scale);
+      return g;
+    }
+
+    function buildFishSchools() {
+      const schoolColors = ['#00d9ff', '#ffdf2b', '#ff5789'];
+      schoolColors.forEach((col, sIdx) => {
+        const school = new THREE.Group();
+        const fishMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.25 });
+        const tailMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, transparent: true, opacity: 0.85 });
+        const count = 9;
+        for (let i = 0; i < count; i++) {
+          const f = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), fishMat);
+          body.scale.set(1.5, 0.85, 0.55);
+          f.add(body);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.18, 6), tailMat);
+          tail.rotation.z = Math.PI / 2;
+          tail.position.x = -0.22;
+          f.add(tail);
+          f.position.set(
+            (Math.random() - 0.5) * 1.4,
+            (Math.random() - 0.5) * 0.7,
+            (Math.random() - 0.5) * 1.4
+          );
+          f.userData = { tail, phase: Math.random() * Math.PI * 2 };
+          school.add(f);
+        }
+        school.userData = {
+          radius: 8.6 + sIdx * 1.65,
+          depth: -1.75 - sIdx * 0.95,
+          speed: 0.28 + sIdx * 0.055,
+          angle: sIdx * ((Math.PI * 2) / 3)
+        };
+        seabedGroup.add(school);
+        schoolFishGroups.push(school);
+      });
+    }
+
+    function buildClouds() {
+      cloudGroup = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
+      for (let i = 0; i < 6; i++) {
+        const cloud = new THREE.Group();
+        for (let j = 0; j < 4; j++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(1.1 + Math.random() * 0.6, 12, 10), mat);
+          puff.position.set(j * 1.15 - 1.5, (Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.5);
+          cloud.add(puff);
+        }
+        const a = (i / 6) * Math.PI * 2;
+        cloud.position.set(Math.cos(a) * 26, 14 + Math.random() * 4, Math.sin(a) * 26);
+        cloudGroup.add(cloud);
+      }
+      scene.add(cloudGroup);
+    }
+
+    // =========================================================================
+    // 7. CUTE DOLL CHARACTER WITH JACKETS (Buaya, Ikan, Stroberi, Beruang)
+    // =========================================================================
+    function createDollCharacter(jacket = 'croc', colorHex = '#22c55e', name = 'Budi') {
+      const char = new THREE.Group();
+      const jacketMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55, metalness: 0.05 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#ffead8', roughness: 0.58 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.45 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.28 });
+
+      // Rounded onesie body
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 16), jacketMat);
+      body.scale.set(1.0, 1.12, 0.92);
+      body.position.y = 0.72;
+      body.castShadow = true;
+      char.add(body);
+
+      // Cute belly patch
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), whiteMat);
+      belly.scale.set(0.95, 1.0, 0.45);
+      belly.position.set(0, 0.7, 0.38);
+      char.add(belly);
+
+      // Feet
+      [-0.22, 0.22].forEach((fx) => {
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), jacketMat);
+        foot.scale.set(1, 0.7, 1.25);
+        foot.position.set(fx, 0.14, 0.1);
+        foot.castShadow = true;
+        char.add(foot);
+      });
+
+      // Arms
+      [-0.56, 0.56].forEach((ax, idx) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.48, 10), jacketMat);
+        arm.position.set(ax, 0.82, 0.08);
+        arm.rotation.z = idx === 0 ? 0.45 : -0.45;
+        arm.rotation.x = idx === 1 ? -0.45 : 0;
+        arm.castShadow = true;
+        char.add(arm);
+      });
+
+      // Hoodie head shell
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.54, 22, 18), jacketMat);
+      hood.position.set(0, 1.48, -0.02);
+      hood.castShadow = true;
+      char.add(hood);
+
+      // Cute doll face inside hood
+      const face = new THREE.Mesh(new THREE.SphereGeometry(0.41, 18, 14), skinMat);
+      face.scale.set(1.0, 0.92, 0.78);
+      face.position.set(0, 1.46, 0.2);
+      char.add(face);
+
+      // Eyes with sparkle
+      [-0.14, 0.14].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), darkMat);
+        eye.position.set(ex, 1.5, 0.51);
+        char.add(eye);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), whiteMat);
+        glint.position.set(ex + 0.02, 1.52, 0.56);
+        char.add(glint);
+      });
+
+      // Rosy cheeks
+      const cheekMat = new THREE.MeshBasicMaterial({ color: '#fda4af', transparent: true, opacity: 0.7 });
+      [-0.24, 0.24].forEach((cx) => {
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), cheekMat);
+        cheek.scale.set(1.2, 0.7, 0.4);
+        cheek.position.set(cx, 1.38, 0.48);
+        char.add(cheek);
+      });
+
+      // Jacket-specific 3D accessories
+      if (jacket === 'croc') {
+        // Dorsal spikes on hood & back
+        const spikeMat = new THREE.MeshStandardMaterial({ color: '#fef08a', roughness: 0.5 });
+        [0, 0.45, 0.9, 1.35].forEach((s) => {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 6), spikeMat);
+          sp.position.set(0, 1.98 - s * 0.65, -0.15 - s * 0.28);
+          sp.rotation.x = -0.6 - s * 0.5;
+          char.add(sp);
+        });
+      } else if (jacket === 'fish') {
+        // Side fins + top fin
+        const finMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.4 });
+        const topFin = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.36, 4), finMat);
+        topFin.scale.set(0.35, 1, 1.2);
+        topFin.position.set(0, 2.08, -0.05);
+        char.add(topFin);
+        [-0.56, 0.56].forEach((fx, idx) => {
+          const fin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.34, 6), finMat);
+          fin.position.set(fx, 1.48, 0);
+          fin.rotation.z = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
+          char.add(fin);
+        });
+      } else if (jacket === 'fruit') {
+        // Green strawberry leafy crown + yellow seeds
+        const leafMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.5 });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 5), leafMat);
+          leaf.position.set(Math.cos(a) * 0.18, 2.0, Math.sin(a) * 0.18);
+          leaf.rotation.z = Math.cos(a) * 1.1;
+          leaf.rotation.x = Math.sin(a) * 1.1;
+          char.add(leaf);
+        }
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.24, 6), leafMat);
+        stem.position.set(0, 2.15, 0);
+        char.add(stem);
+      } else if (jacket === 'bear') {
+        // Cute round bear ears
+        [-0.36, 0.36].forEach((ex) => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), jacketMat);
+          ear.position.set(ex, 1.94, -0.02);
+          char.add(ear);
+          const inner = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), skinMat);
+          inner.position.set(ex, 1.94, 0.1);
+          char.add(inner);
+        });
+      }
+
+      // Fishing rod held in right hand
+      const rodPivot = new THREE.Group();
+      const rodMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.6 });
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.045, 2.5, 8), rodMat);
+      rod.position.set(0, 1.25, 0);
+      rodPivot.add(rod);
+      rodPivot.position.set(0.56, 0.85, 0.22);
+      rodPivot.rotation.x = 0.78;
+      char.add(rodPivot);
+      char.userData.rodPivot = rodPivot;
+
+      // Floating name tag sprite
+      const tag = createNameTagSprite(name);
+      tag.position.set(0, 2.52, 0);
+      char.add(tag);
+
+      return char;
+    }
+
+    function createNameTagSprite(text) {
+      const cv = document.createElement('canvas');
+      cv.width = 256;
+      cv.height = 64;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(16, 10, 224, 44, 22);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text.slice(0, 14), 128, 33);
+      const tex = new THREE.CanvasTexture(cv);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.1, 0.52, 1);
+      return sprite;
+    }
+
+    function rebuildLocalCharacter() {
+      if (localCharacterGroup) {
+        worldGroup.remove(localCharacterGroup);
+      }
+      localCharacterGroup = createDollCharacter(localPlayer.jacket, localPlayer.color, localPlayer.name || 'Kamu');
+      // Place character right at the end of the wooden dock facing the ocean
+      localCharacterGroup.position.set(6.95, 0.42, 0);
+      localCharacterGroup.rotation.y = Math.PI / 2;
+      worldGroup.add(localCharacterGroup);
+    }
+
+    function buildBobberAndLine() {
+      const bGroup = new THREE.Group();
+      const top = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 12, 10),
+        new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.25 })
+      );
+      top.position.y = 0.04;
+      bGroup.add(top);
+      const bot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 12, 10),
+        new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 })
+      );
+      bot.position.y = -0.04;
+      bGroup.add(bot);
+      bobberMesh = bGroup;
+      bobberMesh.position.set(9.4, 0.05, 0);
+      bobberMesh.visible = false;
+      worldGroup.add(bobberMesh);
+
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(8.5, 1.8, 0),
+        new THREE.Vector3(9.4, 0.05, 0)
+      ]);
+      const lineMat = new THREE.LineBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0.85 });
+      fishingLine = new THREE.Line(lineGeo, lineMat);
+      fishingLine.visible = false;
+      worldGroup.add(fishingLine);
+    }
+
+    // =========================================================================
+    // 8. TIME-OF-DAY, AMBIENT AUDIO & WATER SPLASH FX
+    // =========================================================================
+    function setTimeOfDay(mood) {
+      currentTimeMood = mood;
+      if (mood === 'morning') {
+        scene.background = null;
+        scene.fog.color.set('#9ee8ff');
+        scene.fog.density = 0.0052;
+        sunLight.color.set('#fff8e1');
+        sunLight.intensity = 1.95;
+        sunLight.position.set(18, 24, 15);
+        hemiLight.color.set('#ffffff');
+        hemiLight.groundColor.set('#06b6d4');
+        hemiLight.intensity = 1.12;
+        rimLight.color.set('#a5f3fc');
+        rimLight.intensity = 0.78;
+        underLight.intensity = 1.75;
+        sunDisc.visible = true;
+        sunDisc.material.color.set('#fef08a');
+        sunDisc.position.set(42, 40, -36);
+        if (starField) starField.material.opacity = 0.0;
+        lanternLights.forEach((l) => (l.intensity = 0.0));
+        lanternBulbs.forEach((b) => (b.material.emissiveIntensity = 0.15));
+      } else if (mood === 'sunset') {
+        scene.background = new THREE.Color('#fdba74');
+        scene.fog.color.set('#fb923c');
+        scene.fog.density = 0.011;
+        sunLight.color.set('#ff9e5e');
+        sunLight.intensity = 1.5;
+        sunLight.position.set(28, 7, -18);
+        hemiLight.color.set('#fed7aa');
+        hemiLight.groundColor.set('#1e3a8a');
+        hemiLight.intensity = 0.68;
+        rimLight.color.set('#f472b6');
+        rimLight.intensity = 0.55;
+        underLight.intensity = 1.4;
+        sunDisc.visible = true;
+        sunDisc.material.color.set('#fb923c');
+        sunDisc.position.set(46, 12, -32);
+        if (starField) starField.material.opacity = 0.2;
+        lanternLights.forEach((l) => (l.intensity = 1.4));
+        lanternBulbs.forEach((b) => (b.material.emissiveIntensity = 1.4));
+      } else if (mood === 'night') {
+        scene.background = new THREE.Color('#0b1630');
+        scene.fog.color.set('#0b1630');
+        scene.fog.density = 0.013;
+        sunLight.color.set('#93c5fd');
+        sunLight.intensity = 0.42;
+        sunLight.position.set(-14, 22, -16);
+        hemiLight.color.set('#1e3a8a');
+        hemiLight.groundColor.set('#020617');
+        hemiLight.intensity = 0.45;
+        rimLight.color.set('#38bdf8');
+        rimLight.intensity = 0.45;
+        underLight.intensity = 1.9;
+        sunDisc.visible = true;
+        sunDisc.material.color.set('#e2e8f0');
+        sunDisc.position.set(-34, 34, -36);
+        if (starField) starField.material.opacity = 0.95;
+        lanternLights.forEach((l) => (l.intensity = 2.6));
+        lanternBulbs.forEach((b) => (b.material.emissiveIntensity = 2.4));
+      }
+      updateMoodButtonStyles();
+    }
+
+    function spawnWaterSplash(x = 9.4, z = 0, strength = 1.0) {
+      playSplashSfx(strength);
+      const dropCount = Math.floor(14 * strength);
+      const dropGeo = new THREE.SphereGeometry(0.085, 8, 6);
+      const dropMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.9 });
+      for (let i = 0; i < dropCount; i++) {
+        const drop = new THREE.Mesh(dropGeo, dropMat.clone());
+        drop.position.set(x, 0.08, z);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (1.2 + Math.random() * 2.1) * strength;
+        drop.userData = {
+          vx: Math.cos(angle) * speed,
+          vy: (3.2 + Math.random() * 2.6) * strength,
+          vz: Math.sin(angle) * speed,
+          life: 1.0
+        };
+        worldGroup.add(drop);
+        splashParticles.push(drop);
+      }
+
+      const ringGeo = new THREE.RingGeometry(0.18, 0.34, 28);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: '#f0f9ff',
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(x, 0.05, z);
+      ring.userData = { scale: 1.0, life: 1.0 };
+      worldGroup.add(ring);
+      rippleRings.push(ring);
+    }
+
+    function ensureAudioCtx() {
+      if (!ambientAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        ambientAudioCtx = new AudioCtx();
+      }
+      if (ambientAudioCtx.state === 'suspended') {
+        ambientAudioCtx.resume().catch(() => {});
+      }
+      return ambientAudioCtx;
+    }
+
+    function toggleAmbientWaves() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      if (!ambientGainNode) {
+        const bufferSize = ctx.sampleRate * 3;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          data[i] *= 2.4;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.value = 0.14;
+        lfoGain.gain.value = 0.045;
+        ambientGainNode = ctx.createGain();
+        ambientGainNode.gain.value = 0.0;
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(ambientGainNode.gain);
+        noise.connect(filter);
+        filter.connect(ambientGainNode);
+        ambientGainNode.connect(ctx.destination);
+        noise.start();
+        lfo.start();
+      }
+
+      isAmbientOn = !isAmbientOn;
+      ambientGainNode.gain.setTargetAtTime(isAmbientOn ? 0.09 : 0.0, ctx.currentTime, 0.35);
+      const btn = document.getElementById('btn-ambient-audio');
+      if (btn) btn.textContent = isAmbientOn ? '🔊 Ombak: ON' : '🔈 Ombak: OFF';
+    }
+
+    function playSplashSfx(strength = 1.0) {
+      if (!isAmbientOn) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const len = Math.floor(ctx.sampleRate * 0.28);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.07));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(900, ctx.currentTime);
+      bp.frequency.exponentialRampToValueAtTime(320, ctx.currentTime + 0.24);
+      const g = ctx.createGain();
+      g.gain.value = 0.18 * Math.min(strength, 1.3);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(ctx.destination);
+      src.start();
+    }
+
+    function playTone(freq = 520, dur = 0.12) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    }
+
+    function initEnhancementControls() {
+      if (document.getElementById('env-enhance-bar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'env-enhance-bar';
+      bar.className = 'fixed bottom-3 left-3 z-40 flex flex-wrap items-center gap-1.5 bg-slate-900/65 backdrop-blur-md p-1.5 rounded-2xl border border-white/20 shadow-xl';
+      bar.innerHTML = `
+        <button id="btn-mood-morning" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-white transition">☀️ Pagi</button>
+        <button id="btn-mood-sunset" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-white transition">🌅 Sore</button>
+        <button id="btn-mood-night" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-white transition">🌙 Malam</button>
+        <span class="w-px h-4 bg-white/25 mx-0.5"></span>
+        <button id="btn-ambient-audio" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/80 hover:bg-sky-400 text-white transition">🔈 Ombak: OFF</button>
+        <button id="btn-test-splash" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-500/80 hover:bg-cyan-400 text-white transition">💦 Cipratan</button>
+      `;
+      document.body.appendChild(bar);
+      document.getElementById('btn-mood-morning').addEventListener('click', () => setTimeOfDay('morning'));
+      document.getElementById('btn-mood-sunset').addEventListener('click', () => setTimeOfDay('sunset'));
+      document.getElementById('btn-mood-night').addEventListener('click', () => setTimeOfDay('night'));
+      document.getElementById('btn-ambient-audio').addEventListener('click', toggleAmbientWaves);
+      document.getElementById('btn-test-splash').addEventListener('click', () => spawnWaterSplash(9.4, (Math.random() - 0.5) * 1.4, 1.1));
+      updateMoodButtonStyles();
+    }
+
+    function updateMoodButtonStyles() {
+      const map = { morning: 'btn-mood-morning', sunset: 'btn-mood-sunset', night: 'btn-mood-night' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = k === currentTimeMood
+          ? 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-400 text-slate-900 shadow transition'
+          : 'px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white transition';
+      });
+    }
+
+    // =========================================================================
+    // 9. CAMERA ORBIT CONTROLS (MOUSE & TOUCH)
+    // =========================================================================
+    function attachPointerOrbit() {
+      const dom = renderer.domElement;
+      dom.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        targetCamYaw -= dx * 0.007;
+        targetCamPitch = Math.max(-0.22, Math.min(1.18, targetCamPitch + dy * 0.006));
+      });
+      window.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+      dom.addEventListener('wheel', (e) => {
+        targetCamDist = Math.max(7.5, Math.min(28, targetCamDist + e.deltaY * 0.01));
+      }, { passive: true });
+    }
+
+    function toggleUnderwaterView() {
+      isUnderwaterView = !isUnderwaterView;
+      if (isUnderwaterView) {
+        targetCamPitch = -0.14;
+        targetCamDist = 17.5;
+        targetLookAt.set(0, -2.0, 0);
+      } else {
+        targetCamPitch = 0.42;
+        targetCamDist = 17.5;
+        targetLookAt.set(0, 0.2, 0);
+      }
+      const label = isUnderwaterView ? '🐟 Sudut: Bawah Laut' : '🌊 Sudut: Normal';
+      const b1 = document.getElementById('btn-toggle-cam');
+      const b2 = document.getElementById('btn-teacher-cam');
+      if (b1) b1.textContent = label;
+      if (b2) b2.textContent = label;
+    }
+
+    // =========================================================================
+    // 10. ANIMATION LOOP
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // Subtle floating island bob
+      worldGroup.position.y = Math.sin(t * 0.85) * 0.08;
+
+      // Gentle ocean surface wave shimmer
+      if (waterSurface) {
+        waterSurface.position.y = Math.sin(t * 1.4) * 0.035;
+      }
+
+      // Drifting clouds
+      if (cloudGroup) {
+        cloudGroup.rotation.y += dt * 0.025;
+      }
+
+      // Animated underwater sunlight caustics
+      if (causticsMesh && textures.caustics) {
+        textures.caustics.offset.x = (t * 0.035) % 1;
+        textures.caustics.offset.y = (t * 0.025) % 1;
+      }
+
+      // Individual fish swimming underwater
+      swimFishList.forEach((fish) => {
+        const d = fish.userData;
+        d.angle += d.speed * d.dir * dt;
+        const nextAngle = d.angle + 0.05 * d.dir;
+        fish.position.set(
+          Math.cos(d.angle) * d.radius,
+          d.depth + Math.sin(t * 1.6 + d.phase) * 0.2,
+          Math.sin(d.angle) * d.radius
+        );
+        fish.lookAt(
+          Math.cos(nextAngle) * d.radius,
+          d.depth + Math.sin(t * 1.6 + d.phase) * 0.2,
+          Math.sin(nextAngle) * d.radius
+        );
+        fish.rotation.y += Math.PI / 2;
+        if (d.tail) d.tail.rotation.y = Math.sin(t * 10 + d.phase) * 0.42;
+      });
+
+      // Schooling fish formations underwater
+      schoolFishGroups.forEach((school) => {
+        const d = school.userData;
+        d.angle += d.speed * dt;
+        const nextAngle = d.angle + 0.08;
+        school.position.set(
+          Math.cos(d.angle) * d.radius,
+          d.depth + Math.sin(t * 1.4 + d.radius) * 0.22,
+          Math.sin(d.angle) * d.radius
+        );
+        school.lookAt(
+          Math.cos(nextAngle) * d.radius,
+          d.depth + Math.sin(t * 1.4 + d.radius) * 0.22,
+          Math.sin(nextAngle) * d.radius
+        );
+        school.rotation.y += Math.PI / 2;
+        school.children.forEach((f) => {
+          f.userData.tail.rotation.y = Math.sin(t * 12 + f.userData.phase) * 0.45;
+        });
+      });
+
+      // Swaying seaweed
+      seaweedList.forEach((w) => {
+        w.rotation.z = Math.sin(t * 1.6 + w.userData.phase) * 0.14;
+      });
+
+      // Rising bubbles
+      if (bubbleGroup) {
+        bubbleGroup.children.forEach((b) => {
+          b.position.y += b.userData.speed * dt;
+          if (b.position.y > -0.15) b.position.y = -5.1;
+        });
+      }
+
+      // 3D splash droplets
+      for (let i = splashParticles.length - 1; i >= 0; i--) {
+        const p = splashParticles[i];
+        p.userData.vy -= 9.8 * dt;
+        p.position.x += p.userData.vx * dt;
+        p.position.y += p.userData.vy * dt;
+        p.position.z += p.userData.vz * dt;
+        p.userData.life -= dt * 1.35;
+        p.material.opacity = Math.max(0, p.userData.life);
+        if (p.userData.life <= 0 || p.position.y < -0.15) {
+          worldGroup.remove(p);
+          p.material.dispose();
+          splashParticles.splice(i, 1);
+        }
+      }
+
+      // Expanding water ripple rings
+      for (let i = rippleRings.length - 1; i >= 0; i--) {
+        const r = rippleRings[i];
+        r.userData.scale += dt * 3.6;
+        r.userData.life -= dt * 1.1;
+        r.scale.setScalar(r.userData.scale);
+        r.material.opacity = Math.max(0, r.userData.life * 0.85);
+        if (r.userData.life <= 0) {
+          worldGroup.remove(r);
+          r.geometry.dispose();
+          r.material.dispose();
+          rippleRings.splice(i, 1);
+        }
+      }
+
+      // Update fishing mechanics
+      updateFishing(dt, t);
+
+      // Update fishing line coordinates
+      if (fishingLine && fishingLine.visible && localCharacterGroup && bobberMesh) {
+        rodTipWorld.set(8.35, 1.95, 0);
+        const posArr = fishingLine.geometry.attributes.position.array;
+        posArr[0] = rodTipWorld.x;
+        posArr[1] = rodTipWorld.y;
+        posArr[2] = rodTipWorld.z;
+        posArr[3] = bobberMesh.position.x;
+        posArr[4] = bobberMesh.position.y;
+        posArr[5] = bobberMesh.position.z;
+        fishingLine.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Auto-rotate in Menu or Teacher Mode
+      if (!isDragging && (gameMode === 'menu' || (gameMode === 'teacher' && autoRotate))) {
+        targetCamYaw += dt * 0.22;
+      }
+
+      // Smooth camera interpolation
+      camYaw += (targetCamYaw - camYaw) * Math.min(1, dt * 6);
+      camPitch += (targetCamPitch - camPitch) * Math.min(1, dt * 6);
+      camDist += (targetCamDist - camDist) * Math.min(1, dt * 6);
+      camLookAt.lerp(targetLookAt, Math.min(1, dt * 6));
+
+      camera.position.set(
+        camLookAt.x + Math.cos(camPitch) * Math.sin(camYaw) * camDist,
+        camLookAt.y + Math.sin(camPitch) * camDist,
+        camLookAt.z + Math.cos(camPitch) * Math.cos(camYaw) * camDist
+      );
+      camera.lookAt(camLookAt);
+
+      renderer.render(scene, camera);
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // =========================================================================
+    // 11. FISHING 3-PHASE MECHANICS & QUIZ
+    // =========================================================================
+    function updateFishing(dt, t) {
+      if (fishState === 'waiting') {
+        bobberMesh.position.y = Math.sin(t * 2.5) * 0.06;
+        fishTimer -= dt;
+        if (fishTimer <= 0) {
+          fishState = 'strike';
+          fishTimer = 3.2;
+          spawnWaterSplash(bobberMesh.position.x, bobberMesh.position.z, 1.0);
+          playTone(760, 0.16);
+          setFishUI('strike');
+        }
+      } else if (fishState === 'strike') {
+        bobberMesh.position.y = -0.18 + Math.sin(t * 26) * 0.14;
+        fishTimer -= dt;
+        if (fishTimer <= 0) {
+          resetFishingState('Ikan kabur! Coba lempar lagi.');
+        }
+      } else if (fishState === 'reel') {
+        reelCursorPos += reelCursorDir * dt * 95;
+        if (reelCursorPos >= 98) { reelCursorPos = 98; reelCursorDir = -1; }
+        if (reelCursorPos <= 0) { reelCursorPos = 0; reelCursorDir = 1; }
+        const cur = document.getElementById('reel-cursor');
+        if (cur) cur.style.left = reelCursorPos + '%';
+      }
+    }
+
+    function handleFishAction() {
+      if (fishState === 'idle') {
+        fishState = 'waiting';
+        fishTimer = 1.6 + Math.random() * 2.2;
+        bobberMesh.position.set(9.4 + (Math.random() - 0.5) * 1.1, 0.05, (Math.random() - 0.5) * 1.2);
+        bobberMesh.visible = true;
+        fishingLine.visible = true;
+        if (localCharacterGroup?.userData?.rodPivot) {
+          localCharacterGroup.userData.rodPivot.rotation.x = 1.08;
+        }
+        spawnWaterSplash(bobberMesh.position.x, bobberMesh.position.z, 1.05);
+        setFishUI('waiting');
+      } else if (fishState === 'strike') {
+        fishState = 'reel';
+        reelCursorPos = 0;
+        reelCursorDir = 1;
+        reelTargetStart = 24 + Math.random() * 40;
+        reelTargetWidth = 28;
+        const zone = document.getElementById('reel-target-zone');
+        if (zone) {
+          zone.style.left = reelTargetStart + '%';
+          zone.style.width = reelTargetWidth + '%';
+        }
+        playTone(620, 0.1);
+        setFishUI('reel');
+      } else if (fishState === 'reel') {
+        const hit = reelCursorPos >= reelTargetStart && reelCursorPos <= reelTargetStart + reelTargetWidth;
+        if (hit) {
+          completeCatch();
+        } else {
+          playTone(220, 0.22);
+          resetFishingState('Meleset! Ikan lepas dari kail.');
+        }
+      }
+    }
+
+    function completeCatch() {
+      spawnWaterSplash(bobberMesh.position.x, bobberMesh.position.z, 1.3);
+      playTone(880, 0.14);
+
+      const totalW = FISH_CATALOG.reduce((s, f) => s + f.weight, 0);
+      let r = Math.random() * totalW;
+      let caught = FISH_CATALOG[0];
+      for (const f of FISH_CATALOG) {
+        r -= f.weight;
+        if (r <= 0) { caught = f; break; }
+      }
+      currentCatch = caught;
+      localPlayer.score += caught.pts;
+      if (!caught.isZonk) localPlayer.catches += 1;
+
+      updateHudStats();
+      showLastCatch(caught);
+      resetFishingState(caught.isZonk ? 'Dapat sepatu bot bekas! 😆' : `Yeay! Dapat ${caught.name} (+${caught.pts})`);
+      showToast(`${caught.emoji} ${caught.name} (+${caught.pts} poin)`, caught.isZonk ? 'amber' : 'emerald');
+      syncPlayerToCloud();
+
+      if (!caught.isZonk) {
+        setTimeout(() => openQuizModal(caught), 550);
+      }
+    }
+
+    function resetFishingState(msg = 'Siap melempar kail!') {
+      fishState = 'idle';
+      bobberMesh.visible = false;
+      fishingLine.visible = false;
+      if (localCharacterGroup?.userData?.rodPivot) {
+        localCharacterGroup.userData.rodPivot.rotation.x = 0.78;
+      }
+      setFishUI('idle', msg);
+    }
+
+    function setFishUI(state, customMsg) {
+      const btn = document.getElementById('btn-fish-action');
+      const pill = document.getElementById('fish-status-pill');
+      const reelWrap = document.getElementById('reel-bar-wrap');
+      reelWrap.classList.add('hidden');
+      btn.classList.remove('animate-strike');
+
+      if (state === 'idle') {
+        btn.textContent = '🎣 Lempar Kail';
+        btn.disabled = false;
+        btn.className = 'btn-3d w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-lg font-bold shadow-xl border-b-4 border-emerald-700';
+        pill.textContent = customMsg || 'Siap melempar kail!';
+      } else if (state === 'waiting') {
+        btn.textContent = '⏳ Menunggu Ikan...';
+        btn.disabled = true;
+        btn.className = 'btn-3d w-full py-3.5 px-6 rounded-2xl bg-slate-600/90 text-slate-200 font-game text-lg font-bold shadow-xl border-b-4 border-slate-800';
+        pill.textContent = 'Pelampung mengapung... tunggu strike!';
+      } else if (state === 'strike') {
+        btn.textContent = '⚡ STRIKE! TEKAN!';
+        btn.disabled = false;
+        btn.className = 'btn-3d animate-strike w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 text-white font-game text-lg font-bold shadow-xl border-b-4 border-rose-700';
+        pill.textContent = 'IKAN MENGGIGIT KAIL!';
+      } else if (state === 'reel') {
+        btn.textContent = '🎯 TARIK SEKARANG!';
+        btn.disabled = false;
+        btn.className = 'btn-3d w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 text-white font-game text-lg font-bold shadow-xl border-b-4 border-emerald-700';
+        pill.textContent = 'Tepatkan di zona hijau!';
+        reelWrap.classList.remove('hidden');
+      }
+    }
+
+    function openQuizModal(caught) {
+      const qObj = QUIZ_BANK[Math.floor(Math.random() * QUIZ_BANK.length)];
+      document.getElementById('quiz-fish-badge').textContent = `${caught.emoji} ${caught.name}`;
+      document.getElementById('quiz-question').textContent = qObj.q;
+
+      const wrap = document.getElementById('quiz-options');
+      wrap.innerHTML = '';
+      // Shuffle options while tracking correct text
+      const correctText = qObj.options[qObj.answer];
+      const shuffled = [...qObj.options].sort(() => Math.random() - 0.5);
+      shuffled.forEach((optText) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-3d w-full py-3 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-slate-800 font-semibold text-sm text-left transition';
+        b.textContent = optText;
+        b.addEventListener('click', () => {
+          document.getElementById('modal-quiz').classList.add('hidden');
+          if (optText === correctText) {
+            localPlayer.score += 20;
+            updateHudStats();
+            syncPlayerToCloud();
+            playTone(1046, 0.22);
+            showToast('Benar! Bonus +20 poin 🎉', 'emerald');
+          } else {
+            playTone(260, 0.2);
+            showToast(`Kurang tepat. Jawaban: ${correctText}`, 'amber');
+          }
+        });
+        wrap.appendChild(b);
+      });
+      document.getElementById('modal-quiz').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 12. FIREBASE CLOUD SYNC (WITH GRACEFUL LOCAL FALLBACK)
+    // =========================================================================
+    async function initFirebase() {
+      if (typeof __firebase_config === 'undefined') return;
+      try {
+        const cfg = JSON.parse(__firebase_config);
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        fbUser = auth.currentUser;
+        if (fbUser) {
+          localPlayer.id = fbUser.uid;
+          isCloudReady = true;
+        }
+      } catch (err) {
+        console.warn('Mode lokal aktif (cloud tidak tersedia):', err?.message || err);
+      }
+    }
+
+    async function syncPlayerToCloud() {
+      if (!isCloudReady || !fbUser || !currentRoomCode || gameMode !== 'student') return;
+      try {
+        const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', `room_${currentRoomCode}`, localPlayer.id);
+        await setDoc(ref, {
+          name: localPlayer.name,
+          jacket: localPlayer.jacket,
+          color: localPlayer.color,
+          score: localPlayer.score,
+          catches: localPlayer.catches,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Sync pemain gagal:', err);
+      }
+    }
+
+    function listenToRoom(roomCode) {
+      if (unsubRoomPlayers) { unsubRoomPlayers(); unsubRoomPlayers = null; }
+      if (!isCloudReady || !fbUser) {
+        renderLeaderboard();
+        return;
+      }
+      const colRef = collection(db, 'artifacts', APP_ID, 'public', 'data', `room_${roomCode}`);
+      unsubRoomPlayers = onSnapshot(colRef, (snap) => {
+        remotePlayersMap.clear();
+        snap.forEach((d) => remotePlayersMap.set(d.id, { id: d.id, ...d.data() }));
+        syncRemoteCharacters3D();
+        renderLeaderboard();
+      }, (err) => console.warn('Snapshot error:', err));
+    }
+
+    function listenCustomQuizzes(roomCode) {
+      if (unsubCustomQuiz) { unsubCustomQuiz(); unsubCustomQuiz = null; }
+      if (!isCloudReady || !fbUser || !roomCode) return;
+      const colRef = collection(db, 'artifacts', APP_ID, 'public', 'data', `quiz_${roomCode}`);
+      unsubCustomQuiz = onSnapshot(colRef, (snap) => {
+        snap.forEach((d) => {
+          const item = d.data();
+          if (item?.q && !QUIZ_BANK.some((x) => x.q === item.q)) {
+            QUIZ_BANK.push(item);
+          }
+        });
+      }, (err) => console.warn('Quiz snapshot error:', err));
+    }
+
+    function syncRemoteCharacters3D() {
+      // Remove stale meshes
+      for (const [id, mesh] of remoteCharacterGroups.entries()) {
+        if (!remotePlayersMap.has(id)) {
+          worldGroup.remove(mesh);
+          remoteCharacterGroups.delete(id);
+        }
+      }
+      const list = Array.from(remotePlayersMap.values());
+      list.forEach((p, idx) => {
+        if (p.id === localPlayer.id && gameMode === 'student') return;
+        let mesh = remoteCharacterGroups.get(p.id);
+        if (!mesh) {
+          mesh = createDollCharacter(p.jacket || 'croc', p.color || '#38bdf8', p.name || 'Murid');
+          worldGroup.add(mesh);
+          remoteCharacterGroups.set(p.id, mesh);
+        }
+        const a = (idx / Math.max(1, list.length)) * Math.PI * 2 + 0.6;
+        mesh.position.set(Math.cos(a) * 4.7, 0.28, Math.sin(a) * 4.7);
+        mesh.lookAt(Math.cos(a) * 10, 0.28, Math.sin(a) * 10);
+      });
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById('teacher-leaderboard');
+      const countEl = document.getElementById('teacher-player-count');
+      const list = Array.from(remotePlayersMap.values()).sort((a, b) => (b.score || 0) - (a.score || 0));
+      countEl.textContent = `${list.length} murid`;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-300 text-center py-6">Menunggu murid bergabung dengan kode <strong class="text-amber-300">${currentRoomCode}</strong>...</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((p, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-bold text-sm w-6 text-center">${medal}</span>
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${p.color || '#38bdf8'}"></span>
+              <span class="text-xs font-semibold truncate">${p.name || 'Murid'}</span>
+            </div>
+            <span class="font-game text-sm font-bold text-amber-300 shrink-0">${p.score || 0}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 13. UI & SCREEN NAVIGATION
+    // =========================================================================
+    function showScreen(name) {
+      gameMode = name;
+      document.getElementById('screen-menu').classList.toggle('hidden', name !== 'menu');
+      document.getElementById('screen-setup').classList.toggle('hidden', name !== 'setup');
+      document.getElementById('hud-play').classList.toggle('hidden', name !== 'solo' && name !== 'student');
+      document.getElementById('hud-teacher').classList.toggle('hidden', name !== 'teacher');
+
+      if (name === 'menu') {
+        targetCamDist = 17.5;
+        targetCamPitch = 0.42;
+        targetLookAt.set(0, 0.2, 0);
+      } else if (name === 'setup') {
+        // Zoom camera in for live 3D character preview
+        targetLookAt.set(6.95, 1.35, 0);
+        targetCamDist = 5.2;
+        targetCamPitch = 0.2;
+        targetCamYaw = Math.PI / 2 + 0.15;
+      } else if (name === 'solo' || name === 'student') {
+        targetLookAt.set(3.2, 0.6, 0);
+        targetCamDist = 13.5;
+        targetCamPitch = 0.36;
+        targetCamYaw = 0.45;
+      } else if (name === 'teacher') {
+        targetLookAt.set(0, 0.2, 0);
+        targetCamDist = 18.5;
+        targetCamPitch = 0.46;
+      }
+    }
+
+    function updateHudStats() {
+      document.getElementById('hud-player-name').textContent = localPlayer.name;
+      document.getElementById('hud-score').textContent = localPlayer.score;
+      document.getElementById('hud-catch-count').textContent = localPlayer.catches;
+    }
+
+    function showLastCatch(c) {
+      document.getElementById('last-catch-card').classList.remove('hidden');
+      document.getElementById('last-catch-emoji').textContent = c.emoji;
+      document.getElementById('last-catch-name').textContent = c.name;
+      document.getElementById('last-catch-pts').textContent = c.isZonk ? 'Zonk! 0 poin' : `+${c.pts} poin`;
+    }
+
+    function showToast(msg, tone = 'sky') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      const bg = tone === 'emerald' ? 'bg-emerald-600/95' : tone === 'amber' ? 'bg-amber-500/95' : 'bg-slate-800/95';
+      el.className = `${bg} text-white px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold shadow-xl animate-pop`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    function updateTeacherTimerDisplay() {
+      const m = String(Math.floor(teacherSeconds / 60)).padStart(2, '0');
+      const s = String(teacherSeconds % 60).padStart(2, '0');
+      document.getElementById('teacher-timer').textContent = `${m}:${s}`;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'IKN';
+      for (let i = 0; i < 3; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function initUIEvents() {
+      // Build color picker buttons
+      const colorWrap = document.getElementById('color-picker');
+      JACKET_COLORS.forEach((hex) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-8 h-8 rounded-full border-2 border-white shadow transition transform hover:scale-110';
+        b.style.backgroundColor = hex;
+        b.addEventListener('click', () => {
+          localPlayer.color = hex;
+          rebuildLocalCharacter();
+          Array.from(colorWrap.children).forEach((el) => el.classList.remove('ring-2', 'ring-slate-900'));
+          b.classList.add('ring-2', 'ring-slate-900');
+        });
+        colorWrap.appendChild(b);
+      });
+      colorWrap.firstElementChild?.classList.add('ring-2', 'ring-slate-900');
+
+      // Jacket model selector
+      document.querySelectorAll('.jacket-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          localPlayer.jacket = btn.dataset.jacket;
+          document.querySelectorAll('.jacket-btn').forEach((el) => {
+            el.className = 'jacket-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-left transition';
+          });
+          btn.className = 'jacket-btn p-2.5 rounded-xl border-2 border-sky-500 bg-sky-50 text-left transition';
+          rebuildLocalCharacter();
+        });
+      });
+
+      document.getElementById('input-player-name').addEventListener('input', (e) => {
+        localPlayer.name = e.target.value.trim() || 'Pemain';
+        rebuildLocalCharacter();
+      });
+
+      // Menu navigation
+      document.getElementById('btn-go-solo').addEventListener('click', () => {
+        setupTargetMode = 'solo';
+        document.getElementById('setup-title').textContent = 'Main Solo — Dandani Boneka';
+        document.getElementById('setup-room-wrap').classList.add('hidden');
+        showScreen('setup');
+      });
+
+      document.getElementById('btn-go-student').addEventListener('click', () => {
+        setupTargetMode = 'student';
+        document.getElementById('setup-title').textContent = 'Mode Murid — Gabung Ruang';
+        document.getElementById('setup-room-wrap').classList.remove('hidden');
+        showScreen('setup');
+      });
+
+      document.getElementById('btn-go-teacher').addEventListener('click', () => {
+        currentRoomCode = generateRoomCode();
+        document.getElementById('teacher-room-code').textContent = currentRoomCode;
+        showScreen('teacher');
+        listenToRoom(currentRoomCode);
+        listenCustomQuizzes(currentRoomCode);
+        showToast(`Ruang kelas ${currentRoomCode} siap!`, 'amber');
+      });
+
+      document.getElementById('btn-setup-back').addEventListener('click', () => showScreen('menu'));
+
+      document.getElementById('btn-start-play').addEventListener('click', () => {
+        localPlayer.name = document.getElementById('input-player-name').value.trim() || 'Pemain';
+        localPlayer.score = 0;
+        localPlayer.catches = 0;
+        rebuildLocalCharacter();
+        updateHudStats();
+
+        if (setupTargetMode === 'student') {
+          const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+          if (!code) {
+            showToast('Masukkan kode ruang dari guru terlebih dahulu!', 'amber');
+            return;
+          }
+          currentRoomCode = code;
+          document.getElementById('hud-room-code').textContent = currentRoomCode;
+          document.getElementById('hud-room-badge').classList.remove('hidden');
+          showScreen('student');
+          syncPlayerToCloud();
+          listenCustomQuizzes(currentRoomCode);
+        } else {
+          document.getElementById('hud-room-badge').classList.add('hidden');
+          showScreen('solo');
+        }
+        resetFishingState();
+      });
+
+      // Play controls
+      document.getElementById('btn-fish-action').addEventListener('click', handleFishAction);
+      document.getElementById('btn-toggle-cam').addEventListener('click', toggleUnderwaterView);
+      document.getElementById('btn-play-exit').addEventListener('click', () => {
+        resetFishingState();
+        showScreen('menu');
+      });
+
+      // Teacher controls
+      document.getElementById('btn-copy-code').addEventListener('click', () => {
+        const temp = document.createElement('input');
+        temp.value = currentRoomCode;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        showToast(`Kode ${currentRoomCode} disalin!`, 'emerald');
+      });
+
+      document.getElementById('btn-teacher-rotate').addEventListener('click', () => {
+        autoRotate = !autoRotate;
+        document.getElementById('btn-teacher-rotate').textContent = autoRotate ? '🔄 Auto-Rotate: ON' : '⏸️ Auto-Rotate: OFF';
+      });
+      document.getElementById('btn-teacher-cam').addEventListener('click', toggleUnderwaterView);
+      document.getElementById('btn-teacher-exit').addEventListener('click', () => {
+        clearInterval(teacherTimerInterval);
+        teacherTimerInterval = null;
+        showScreen('menu');
+      });
+
+      document.getElementById('btn-timer-start').addEventListener('click', () => {
+        if (teacherTimerInterval) {
+          clearInterval(teacherTimerInterval);
+          teacherTimerInterval = null;
+          document.getElementById('btn-timer-start').textContent = 'Mulai';
+        } else {
+          document.getElementById('btn-timer-start').textContent = 'Jeda';
+          teacherTimerInterval = setInterval(() => {
+            if (teacherSeconds > 0) {
+              teacherSeconds -= 1;
+              updateTeacherTimerDisplay();
+            } else {
+              clearInterval(teacherTimerInterval);
+              teacherTimerInterval = null;
+              document.getElementById('btn-timer-start').textContent = 'Mulai';
+              showToast('Waktu ronde habis! 🏆', 'amber');
+            }
+          }, 1000);
+        }
+      });
+
+      document.getElementById('btn-timer-reset').addEventListener('click', () => {
+        clearInterval(teacherTimerInterval);
+        teacherTimerInterval = null;
+        teacherSeconds = 180;
+        document.getElementById('btn-timer-start').textContent = 'Mulai';
+        updateTeacherTimerDisplay();
+      });
+
+      // Custom Quiz modal
+      document.getElementById('btn-teacher-quiz').addEventListener('click', () => {
+        document.getElementById('modal-add-quiz').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-add-quiz').addEventListener('click', () => {
+        document.getElementById('modal-add-quiz').classList.add('hidden');
+      });
+      document.getElementById('btn-save-custom-quiz').addEventListener('click', async () => {
+        const q = document.getElementById('custom-q-text').value.trim();
+        const a = document.getElementById('custom-q-a').value.trim();
+        const b = document.getElementById('custom-q-b').value.trim();
+        const c = document.getElementById('custom-q-c').value.trim();
+        if (!q || !a || !b || !c) {
+          showToast('Lengkapi pertanyaan dan 3 pilihan jawaban!', 'amber');
+          return;
+        }
+        const qObj = { q, options: [a, b, c], answer: 0 };
+        QUIZ_BANK.push(qObj);
+        if (isCloudReady && fbUser && currentRoomCode) {
+          try {
+            const id = 'q_' + Date.now();
+            await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', `quiz_${currentRoomCode}`, id), qObj);
+          } catch (err) {
+            console.warn('Gagal simpan kuis cloud:', err);
+          }
+        }
+        document.getElementById('modal-add-quiz').classList.add('hidden');
+        document.getElementById('custom-q-text').value = '';
+        document.getElementById('custom-q-a').value = '';
+        document.getElementById('custom-q-b').value = '';
+        document.getElementById('custom-q-c').value = '';
+        showToast('Soal kuis berhasil ditambahkan! ✅', 'emerald');
+      });
+    }
+
+    // Boot application safely
+    window.addEventListener('load', () => {
+      initScene();
+      initUIEvents();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>

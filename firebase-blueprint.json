@@ -1,0 +1,373 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna TATA Play & Quiz yang login via Google (Guru atau Siswa).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["guru", "siswa"]
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["free", "guru_pro"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "planTier", "createdAt", "updatedAt"]
+    },
+    "QuizPack": {
+      "title": "QuizPack",
+      "description": "Paket asesmen Formatif, Sumatif, atau TKA buatan guru di studio Create Quiz.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "assessmentType": {
+          "type": "string",
+          "enum": ["formatif", "sumatif", "tka"]
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["teacher_created"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "jenjang": {
+          "type": "string",
+          "enum": ["paud_tk", "sd_mi", "smp_mts", "sma_ma", "smk"]
+        },
+        "kelas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "programKeahlian": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "mataPelajaran": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "materi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "durationMinutes": {
+          "type": "integer"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "questions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "title",
+        "description",
+        "assessmentType",
+        "sourceType",
+        "ownerId",
+        "creatorName",
+        "jenjang",
+        "kelas",
+        "mataPelajaran",
+        "materi",
+        "durationMinutes",
+        "isPublished",
+        "questions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Riwayat pengerjaan asesmen Quiz per akun pengguna.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quizCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "quizTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "assessmentType": {
+          "type": "string",
+          "enum": ["formatif", "sumatif", "tka"]
+        },
+        "jenjang": {
+          "type": "string",
+          "enum": ["paud_tk", "sd_mi", "smp_mts", "sma_ma", "smk"]
+        },
+        "mataPelajaran": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "materi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "score100": {
+          "type": "integer"
+        },
+        "correctCount": {
+          "type": "integer"
+        },
+        "totalQuestions": {
+          "type": "integer"
+        },
+        "durationSpentSec": {
+          "type": "integer"
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "quizId",
+        "quizCode",
+        "quizTitle",
+        "assessmentType",
+        "jenjang",
+        "mataPelajaran",
+        "materi",
+        "participantName",
+        "score100",
+        "correctCount",
+        "totalQuestions",
+        "durationSpentSec",
+        "completedAt",
+        "createdAt"
+      ]
+    },
+    "PlayHistoryItem": {
+      "title": "PlayHistoryItem",
+      "description": "Riwayat skor dan durasi permainan edukasi Play per akun pengguna.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "gameTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "gameType": {
+          "type": "string",
+          "enum": ["quiz", "true_false", "puzzle", "board_game", "adventure", "word_game"]
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["official", "creator"]
+        },
+        "score": {
+          "type": "number"
+        },
+        "maxScore": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "integer"
+        },
+        "durationSpentSec": {
+          "type": "integer"
+        },
+        "summaryText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "gameId",
+        "gameTitle",
+        "gameType",
+        "sourceType",
+        "score",
+        "maxScore",
+        "accuracy",
+        "durationSpentSec",
+        "summaryText",
+        "completedAt",
+        "createdAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Penanda akun Admin terverifikasi di Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pengguna privat per UID Google Auth."
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizPack" },
+      "description": "Koleksi kuis Formatif, Sumatif, dan TKA buatan guru."
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Riwayat hasil pengerjaan Quiz per pengguna."
+    },
+    "/playHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/PlayHistoryItem" },
+      "description": "Riwayat hasil bermain game Play per pengguna."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Daftar UID admin resmi untuk pemeriksaan RBAC di rules."
+    }
+  }
+}

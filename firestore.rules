@@ -1,0 +1,240 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'kedaikaryacollection@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'planTier', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'planTier', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.role in ['guru', 'siswa']
+        && data.planTier in ['free', 'guru_pro']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizPack(data, quizId) {
+      return data.keys().hasAll([
+          'id', 'code', 'title', 'description', 'assessmentType', 'sourceType',
+          'ownerId', 'creatorName', 'jenjang', 'kelas', 'mataPelajaran', 'materi',
+          'durationMinutes', 'isPublished', 'questions', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'title', 'description', 'assessmentType', 'sourceType',
+          'ownerId', 'creatorName', 'jenjang', 'kelas', 'programKeahlian',
+          'mataPelajaran', 'materi', 'durationMinutes', 'isPublished',
+          'questions', 'createdAt', 'updatedAt'
+        ])
+        && data.id == quizId
+        && isValidId(data.id)
+        && data.code is string && data.code.size() >= 3 && data.code.size() <= 16 && data.code.matches('^[A-Z0-9\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() <= 600
+        && data.assessmentType in ['formatif', 'sumatif', 'tka']
+        && data.sourceType == 'teacher_created'
+        && isValidId(data.ownerId)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 120
+        && data.jenjang in ['paud_tk', 'sd_mi', 'smp_mts', 'sma_ma', 'smk']
+        && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 60
+        && (!('programKeahlian' in data) || (data.programKeahlian is string && data.programKeahlian.size() <= 120))
+        && data.mataPelajaran is string && data.mataPelajaran.size() >= 1 && data.mataPelajaran.size() <= 100
+        && data.materi is string && data.materi.size() >= 1 && data.materi.size() <= 180
+        && data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 180
+        && data.isPublished is bool
+        && data.questions is list && data.questions.size() >= 1 && data.questions.size() <= 60 && data.questions[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data, attemptId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'quizId', 'quizCode', 'quizTitle', 'assessmentType',
+          'jenjang', 'mataPelajaran', 'materi', 'participantName',
+          'score100', 'correctCount', 'totalQuestions', 'durationSpentSec',
+          'completedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'quizId', 'quizCode', 'quizTitle', 'assessmentType',
+          'jenjang', 'mataPelajaran', 'materi', 'participantName',
+          'score100', 'correctCount', 'totalQuestions', 'durationSpentSec',
+          'completedAt', 'createdAt'
+        ])
+        && data.id == attemptId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidId(data.quizId)
+        && data.quizCode is string && data.quizCode.size() >= 2 && data.quizCode.size() <= 16
+        && data.quizTitle is string && data.quizTitle.size() >= 1 && data.quizTitle.size() <= 180
+        && data.assessmentType in ['formatif', 'sumatif', 'tka']
+        && data.jenjang in ['paud_tk', 'sd_mi', 'smp_mts', 'sma_ma', 'smk']
+        && data.mataPelajaran is string && data.mataPelajaran.size() >= 1 && data.mataPelajaran.size() <= 100
+        && data.materi is string && data.materi.size() >= 1 && data.materi.size() <= 180
+        && data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 120
+        && data.score100 is int && data.score100 >= 0 && data.score100 <= 100
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 200
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 200
+        && data.durationSpentSec is int && data.durationSpentSec >= 0 && data.durationSpentSec <= 86400
+        && data.completedAt is string && data.completedAt.size() >= 1 && data.completedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlayHistory(data, entryId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'gameId', 'gameTitle', 'gameType', 'sourceType',
+          'score', 'maxScore', 'accuracy', 'durationSpentSec', 'summaryText',
+          'completedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'gameId', 'gameTitle', 'gameType', 'sourceType',
+          'score', 'maxScore', 'accuracy', 'durationSpentSec', 'summaryText',
+          'completedAt', 'createdAt'
+        ])
+        && data.id == entryId
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidId(data.gameId)
+        && data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 160
+        && data.gameType in ['quiz', 'true_false', 'puzzle', 'board_game', 'adventure', 'word_game']
+        && data.sourceType in ['official', 'creator']
+        && data.score is number && data.score >= 0
+        && data.maxScore is number && data.maxScore >= 0
+        && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
+        && data.durationSpentSec is int && data.durationSpentSec >= 0 && data.durationSpentSec <= 86400
+        && data.summaryText is string && data.summaryText.size() <= 300
+        && data.completedAt is string && data.completedAt.size() >= 1 && data.completedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminMarker(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isOwner(uid) && incoming().planTier == 'free'));
+      allow update: if isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'planTier', 'updatedAt'])) ||
+          (isOwner(uid)
+            && incoming().planTier == existing().planTier
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /quizzes/{quizId} {
+      allow get: if isValidId(quizId) && (
+        existing().isPublished == true ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().isPublished == true || (isVerifiedUser() && existing().ownerId == request.auth.uid) || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(quizId)
+        && isValidQuizPack(incoming(), quizId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(quizId)
+        && isValidQuizPack(incoming(), quizId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'title', 'description', 'assessmentType', 'creatorName',
+            'jenjang', 'kelas', 'programKeahlian', 'mataPelajaran', 'materi',
+            'durationMinutes', 'isPublished', 'questions', 'updatedAt'
+          ]))
+        );
+      allow delete: if isVerifiedUser() && isValidId(quizId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /quizAttempts/{attemptId} {
+      allow get: if isVerifiedUser() && isValidId(attemptId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidQuizAttempt(incoming(), attemptId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(attemptId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /playHistory/{entryId} {
+      allow get: if isVerifiedUser() && isValidId(entryId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidPlayHistory(incoming(), entryId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(entryId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && isAdmin() && isValidAdminMarker(incoming(), uid) && incoming().createdAt == request.time;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}
