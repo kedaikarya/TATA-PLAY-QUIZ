@@ -9,6 +9,7 @@ import {
   KeyRound,
   LogOut,
   Mail,
+  Pencil,
   RefreshCw,
   Save,
   Settings2,
@@ -18,6 +19,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { getEducationLevelLabel } from '../data/educationLevels';
 import { TATA_PLAY_GAMES } from '../data/playGames';
 import {
   BRAND_NAME,
@@ -33,6 +35,7 @@ import {
   PlanTier,
   PublicPlatformConfig,
 } from '../types/platform';
+import { QUIZ_ASSESSMENT_LABELS, TkaQuizPack } from '../types/quiz';
 import { AppRoute } from '../types/tata';
 
 interface AccountPlansViewProps {
@@ -45,11 +48,18 @@ interface AccountPlansViewProps {
   onRefreshPublicConfig: () => Promise<void>;
   onNavigate: (route: AppRoute) => void;
   onToast: (message: string) => void;
+  teacherQuizzes?: TkaQuizPack[];
+  officialQuizzes?: TkaQuizPack[];
+  deletedOfficialQuizCount?: number;
+  onRestoreOfficialQuizzes?: () => void;
+  onEditQuiz?: (quiz: TkaQuizPack) => void;
+  onDeleteQuiz?: (id: string) => void;
+  onTogglePublishQuiz?: (id: string) => void;
 }
 
 type AuthFlowStep = 'choose' | 'email_form' | 'admin_form';
 type EmailAuthTab = 'register' | 'signin';
-type AdminPanelTab = 'catalog' | 'teachers' | 'credentials';
+type AdminPanelTab = 'catalog' | 'quizzes' | 'teachers' | 'credentials';
 
 function GoogleLogoSvg() {
   return (
@@ -84,6 +94,13 @@ export function AccountPlansView({
   onRefreshPublicConfig,
   onNavigate,
   onToast,
+  teacherQuizzes = [],
+  officialQuizzes = [],
+  deletedOfficialQuizCount = 0,
+  onRestoreOfficialQuizzes,
+  onEditQuiz,
+  onDeleteQuiz,
+  onTogglePublishQuiz,
 }: AccountPlansViewProps) {
   const {
     authReady,
@@ -136,6 +153,11 @@ export function AccountPlansView({
   const [newTeacherEmail, setNewTeacherEmail] = useState('');
   const [newTeacherTier, setNewTeacherTier] = useState<PlanTier>('guru_pro');
   const [catalogSearch, setCatalogSearch] = useState('');
+  const [quizSearch, setQuizSearch] = useState('');
+  const [quizTypeFilter, setQuizTypeFilter] = useState<'semua' | 'tka' | 'formatif' | 'sumatif'>(
+    'semua'
+  );
+  const [confirmDeleteQuizId, setConfirmDeleteQuizId] = useState<string | null>(null);
 
   // Form ubah username & password
   const [credCurrentPass, setCredCurrentPass] = useState('');
@@ -494,6 +516,23 @@ export function AccountPlansView({
       g.title.toLowerCase().includes(q) ||
       g.subject.toLowerCase().includes(q) ||
       g.id.toLowerCase().includes(q)
+    );
+  });
+
+  const allManagedQuizzes = [...teacherQuizzes, ...officialQuizzes];
+
+  const filteredAdminQuizzes = allManagedQuizzes.filter((pack) => {
+    const type = pack.assessmentType ?? 'tka';
+    if (quizTypeFilter !== 'semua' && type !== quizTypeFilter) return false;
+    const q = quizSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      pack.title.toLowerCase().includes(q) ||
+      pack.code.toLowerCase().includes(q) ||
+      pack.mataPelajaran.toLowerCase().includes(q) ||
+      pack.creatorName.toLowerCase().includes(q) ||
+      QUIZ_ASSESSMENT_LABELS[type].toLowerCase().includes(q) ||
+      getEducationLevelLabel(pack.jenjang).toLowerCase().includes(q)
     );
   });
 
@@ -958,6 +997,17 @@ export function AccountPlansView({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setAdminTab('quizzes')}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                    adminTab === 'quizzes'
+                      ? 'bg-[#FFFFFF] dark:bg-[#1C2A52] text-[#172B59] dark:text-white shadow-sm'
+                      : 'text-[#52607A] dark:text-[#9FB0D4]'
+                  }`}
+                >
+                  Quiz Fokus ({allManagedQuizzes.length})
+                </button>
+                <button
+                  type="button"
                   onClick={() => setAdminTab('teachers')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
                     adminTab === 'teachers'
@@ -1112,6 +1162,178 @@ export function AccountPlansView({
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {adminTab === 'quizzes' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="search"
+                    value={quizSearch}
+                    onChange={(e) => setQuizSearch(e.target.value)}
+                    placeholder="Cari judul, kode, mapel, atau pembuat quiz..."
+                    className="w-full sm:w-72 px-3.5 py-2 text-xs bg-[#F2F5FC] dark:bg-[#0B132B] border border-[#D9E2F2] dark:border-[#263663] rounded-xl text-[#1C2435] dark:text-white"
+                  />
+                  <div className="inline-flex items-center gap-1 p-1 bg-[#F2F5FC] dark:bg-[#0B132B] border border-[#D9E2F2] dark:border-[#263663] rounded-xl">
+                    {(
+                      [
+                        { id: 'semua', label: 'Semua' },
+                        { id: 'tka', label: 'TKA' },
+                        { id: 'formatif', label: 'Formatif' },
+                        { id: 'sumatif', label: 'Sumatif' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setQuizTypeFilter(opt.id)}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg cursor-pointer ${
+                          quizTypeFilter === opt.id
+                            ? 'bg-[#FFFFFF] dark:bg-[#1C2A52] text-[#172B59] dark:text-white shadow-sm'
+                            : 'text-[#52607A] dark:text-[#9FB0D4]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {deletedOfficialQuizCount > 0 && onRestoreOfficialQuizzes && (
+                    <button
+                      type="button"
+                      onClick={onRestoreOfficialQuizzes}
+                      className="px-3 py-2 text-xs font-semibold text-[#3478F6] bg-[#E9EFFB] dark:bg-[#1C2A52] hover:bg-[#D9E2F2] rounded-xl cursor-pointer"
+                    >
+                      Pulihkan Quiz Bawaan ({deletedOfficialQuizCount})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('create')}
+                    className="px-3.5 py-2 text-xs font-bold text-white bg-[#8157D9] hover:bg-[#6D42C7] rounded-xl cursor-pointer"
+                  >
+                    + Buat Quiz Fokus Baru
+                  </button>
+                </div>
+              </div>
+
+              {filteredAdminQuizzes.length === 0 ? (
+                <div className="p-8 text-center rounded-xl border border-[#D9E2F2] dark:border-[#263663] bg-[#F2F5FC] dark:bg-[#0B132B]">
+                  <p className="text-sm font-bold text-[#172B59] dark:text-white">
+                    {allManagedQuizzes.length === 0
+                      ? 'Belum ada Quiz Fokus yang tersedia'
+                      : 'Tidak ada Quiz Fokus yang cocok dengan filter'}
+                  </p>
+                  <p className="text-xs text-[#52607A] dark:text-[#9FB0D4] mt-1">
+                    {allManagedQuizzes.length === 0
+                      ? 'Buat quiz baru atau pulihkan quiz bawaan bila sebelumnya dihapus.'
+                      : 'Coba ubah kata kunci pencarian atau jenis asesmen.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[460px] overflow-y-auto border border-[#D9E2F2] dark:border-[#263663] rounded-xl divide-y divide-[#D9E2F2] dark:divide-[#263663]">
+                  {filteredAdminQuizzes.map((pack) => {
+                    const isOfficial = pack.sourceType === 'official_tka';
+                    return (
+                      <div
+                        key={pack.id}
+                        className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#FFFFFF] dark:bg-[#131E3E]"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-bold text-[#172B59] dark:text-white truncate">
+                              {pack.title}
+                            </p>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                                isOfficial
+                                  ? 'bg-[#E9EFFB] dark:bg-[#1C2A52] text-[#3478F6] dark:text-[#93C5FD]'
+                                  : 'bg-[#8157D9]/12 dark:bg-[#8157D9]/25 text-[#8157D9] dark:text-[#C4B5FD]'
+                              }`}
+                            >
+                              {isOfficial ? 'Bawaan Resmi' : 'Quiz Guru'}
+                            </span>
+                            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#F2F5FC] dark:bg-[#0B132B] border border-[#D9E2F2] dark:border-[#263663] text-[#172B59] dark:text-white">
+                              {pack.code}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#52607A] dark:text-[#9FB0D4]">
+                            {QUIZ_ASSESSMENT_LABELS[pack.assessmentType ?? 'tka']} ·{' '}
+                            {getEducationLevelLabel(pack.jenjang)} · {pack.mataPelajaran} ·{' '}
+                            {pack.questions.length} soal · {pack.durationMinutes} mnt · oleh{' '}
+                            {pack.creatorName}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {onTogglePublishQuiz && (
+                            <button
+                              type="button"
+                              onClick={() => onTogglePublishQuiz(pack.id)}
+                              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                                pack.isPublished
+                                  ? 'bg-[#25B98A]/10 border-[#25B98A]/35 text-[#059669] dark:text-[#6EE7B7]'
+                                  : 'bg-[#FEF3C7]/70 border-[#F59E0B]/40 text-[#B45309] dark:text-[#FDE68A]'
+                              }`}
+                            >
+                              {pack.isPublished ? 'Aktif' : 'Draf'}
+                            </button>
+                          )}
+                          {onEditQuiz && (
+                            <button
+                              type="button"
+                              onClick={() => onEditQuiz(pack)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#172B59] dark:text-white bg-[#E9EFFB] dark:bg-[#1C2A52] hover:bg-[#D9E2F2] dark:hover:bg-[#263663] rounded-lg cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              Edit
+                            </button>
+                          )}
+                          {onDeleteQuiz &&
+                            (confirmDeleteQuizId === pack.id ? (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setConfirmDeleteQuizId(null);
+                                    onDeleteQuiz(pack.id);
+                                  }}
+                                  className="px-2.5 py-1.5 text-xs font-bold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg cursor-pointer"
+                                >
+                                  Yakin Hapus
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteQuizId(null)}
+                                  className="px-2 py-1.5 text-xs font-semibold text-[#52607A] dark:text-[#9FB0D4] bg-[#F2F5FC] dark:bg-[#0B132B] rounded-lg cursor-pointer"
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteQuizId(pack.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] bg-[#FEE2E2]/80 hover:bg-[#FEE2E2] rounded-lg cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Hapus
+                              </button>
+                            ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <p className="text-[11px] text-[#52607A] dark:text-[#9FB0D4] leading-relaxed">
+                Perubahan pada Quiz Fokus <strong>Bawaan Resmi</strong> (TKA, Formatif, Sumatif) tersimpan di perangkat ini. Untuk menghapus atau mengedit quiz milik guru lain di cloud Firestore, pastikan Anda masuk dengan akun Google admin terverifikasi.
+              </p>
             </div>
           )}
 

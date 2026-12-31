@@ -1,14 +1,14 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-const THEME_STORAGE_KEY = 'tata_gim_theme_mode_v1';
+const THEME_STORAGE_KEY = 'tata_gim_theme_mode_v2';
 
 export function loadThemeMode(): ThemeMode {
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
-    return 'light';
+    return 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 
@@ -23,7 +23,7 @@ export function saveThemeMode(mode: ThemeMode): void {
 export function resolveIsDark(mode: ThemeMode): boolean {
   if (mode === 'dark') return true;
   if (mode === 'light') return false;
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  if (typeof window === 'undefined' || !window.matchMedia) return true;
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 

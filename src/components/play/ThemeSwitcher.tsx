@@ -7,8 +7,8 @@ interface ThemeSwitcherProps {
 }
 
 const OPTIONS: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { id: 'light', label: 'Light', icon: Sun },
   { id: 'dark', label: 'Dark', icon: Moon },
+  { id: 'light', label: 'Light', icon: Sun },
   { id: 'system', label: 'System', icon: Monitor },
 ];
 

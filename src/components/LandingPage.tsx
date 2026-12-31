@@ -46,10 +46,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="text-lg sm:text-xl font-bold tracking-tight text-[#172B59] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3478F6] rounded"
+            className="inline-flex items-center gap-1.5 text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3478F6] rounded"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            {BRAND_NAME}
+            <span className="text-[#172B59]">TATA</span>
+            <span className="text-[#3478F6]">PLAY</span>
           </a>
 
           <nav
@@ -181,7 +182,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 {BRAND_SLOGAN}
               </h1>
               <p className="text-base sm:text-lg leading-relaxed text-[#1C2435]/80 max-w-[54ch] mb-8">
-                {BRAND_NAME} memadukan katalog game edukasi 2D &amp; 3D (Play), asesmen fokus Formatif, Sumatif, &amp; TKA (Quiz), studio penyusun soal guru (Create Quiz), dan Dashboard Insight untuk PAUD/TK hingga SMK.
+                {BRAND_NAME} menyatukan game edukasi 2D &amp; 3D, kategori Quiz dua mode (serius untuk Formatif/Sumatif/TKA maupun bentuk game), studio Create Quiz berbantuan AI untuk guru, dan Dashboard Insight.
               </p>
 
               <div className="flex flex-wrap items-center gap-4">
@@ -195,10 +196,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate('quiz')}
-                  className="px-5 py-3 text-sm font-semibold text-[#172B59] bg-[#FFFFFF] border border-[#D9E2F2] hover:border-[#3478F6] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => onNavigate('create')}
+                  className="px-5 py-3 text-sm font-semibold text-[#172B59] bg-[#FFFFFF] border border-[#D9E2F2] hover:border-[#8157D9] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Coba Quiz Fokus
+                  Buat Quiz dengan AI
                 </button>
               </div>
             </div>
@@ -290,7 +291,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Ekosistem 4 Pilar TATA Play & Quiz */}
+        {/* Ekosistem TATA PLAY */}
         <section id="ekosistem" className="bg-[#FFFFFF] border-y border-[#D9E2F2] py-16 sm:py-20">
           <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
             <div className="max-w-2xl mb-10 sm:mb-12">
@@ -559,14 +560,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               onClick={() => onNavigate('play')}
               className="hover:text-white transition-colors cursor-pointer"
             >
-              Play
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('quiz')}
-              className="hover:text-white transition-colors cursor-pointer"
-            >
-              Quiz
+              Play &amp; Quiz
             </button>
             <button
               type="button"

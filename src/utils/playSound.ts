@@ -771,4 +771,161 @@ export function playMenaraSfx(type: MenaraWarnaSfx, muted: boolean): void {
   }
 }
 
+/* ------------------- PLAY MENU FUTURISTIC INTRO AUDIO --------------------- */
+
+/**
+ * Memainkan audio futuristik singkat (~1,4 detik) bergaya konsol game modern
+ * saat pengguna memasuki menu Play menggunakan Web Audio API tanpa file eksternal.
+ * Mengembalikan Promise<boolean> yang bernilai true jika audio berhasil diputar.
+ */
+export async function playFuturisticPlayIntro(muted: boolean): Promise<boolean> {
+  if (muted) return false;
+  const ctx = getAudioContext();
+  if (!ctx) return false;
+
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      return false;
+    }
+  }
+  if (ctx.state !== 'running') return false;
+
+  const now = ctx.currentTime + 0.02;
+
+  // Master bus with smooth envelope so layers stay crisp & balanced
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.linearRampToValueAtTime(0.55, now + 0.05);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
+  master.connect(ctx.destination);
+
+  // Soft stereo-style echo feedback bus
+  const delay = ctx.createDelay(0.5);
+  delay.delayTime.setValueAtTime(0.14, now);
+  const delayFb = ctx.createGain();
+  delayFb.gain.setValueAtTime(0.28, now);
+  const delayFilter = ctx.createBiquadFilter();
+  delayFilter.type = 'lowpass';
+  delayFilter.frequency.setValueAtTime(2400, now);
+  const delayMix = ctx.createGain();
+  delayMix.gain.setValueAtTime(0.22, now);
+  delay.connect(delayFilter);
+  delayFilter.connect(delayFb);
+  delayFb.connect(delay);
+  delayFilter.connect(delayMix);
+  delayMix.connect(master);
+
+  // 1. Sub-bass power-on swell (sci-fi boot feel)
+  const sub = ctx.createOscillator();
+  const subGain = ctx.createGain();
+  const subFilter = ctx.createBiquadFilter();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(62, now);
+  sub.frequency.exponentialRampToValueAtTime(118, now + 0.55);
+  sub.frequency.exponentialRampToValueAtTime(82, now + 1.15);
+  subFilter.type = 'lowpass';
+  subFilter.frequency.setValueAtTime(260, now);
+  subGain.gain.setValueAtTime(0.0001, now);
+  subGain.gain.linearRampToValueAtTime(0.26, now + 0.14);
+  subGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+  sub.connect(subFilter);
+  subFilter.connect(subGain);
+  subGain.connect(master);
+  sub.start(now);
+  sub.stop(now + 1.25);
+
+  // 2. Resonant futuristic portal sweep
+  const sweepFilter = ctx.createBiquadFilter();
+  sweepFilter.type = 'lowpass';
+  sweepFilter.Q.setValueAtTime(5.5, now);
+  sweepFilter.frequency.setValueAtTime(220, now);
+  sweepFilter.frequency.exponentialRampToValueAtTime(2600, now + 0.42);
+  sweepFilter.frequency.exponentialRampToValueAtTime(520, now + 1.1);
+
+  const sweepGain = ctx.createGain();
+  sweepGain.gain.setValueAtTime(0.0001, now);
+  sweepGain.gain.linearRampToValueAtTime(0.11, now + 0.12);
+  sweepGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+
+  sweepFilter.connect(sweepGain);
+  sweepGain.connect(master);
+  sweepGain.connect(delay);
+
+  [110, 164.81].forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.65);
+    osc.detune.setValueAtTime(idx === 0 ? -7 : 7, now);
+    osc.connect(sweepFilter);
+    osc.start(now);
+    osc.stop(now + 1.1);
+  });
+
+  // 3. Crystalline sci-fi arpeggio (C5 - G5 - B5 - D6 - E6)
+  const arpNotes = [
+    { freq: 523.25, t: 0.08, dur: 0.42 },
+    { freq: 783.99, t: 0.19, dur: 0.45 },
+    { freq: 987.77, t: 0.30, dur: 0.5 },
+    { freq: 1174.66, t: 0.41, dur: 0.55 },
+    { freq: 1318.51, t: 0.52, dur: 0.72 },
+  ];
+
+  for (const n of arpNotes) {
+    const start = now + n.t;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(0.105, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + n.dur);
+
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(n.freq * 1.4, start);
+    f.Q.setValueAtTime(1.2, start);
+
+    const oscA = ctx.createOscillator();
+    oscA.type = 'triangle';
+    oscA.frequency.setValueAtTime(n.freq, start);
+
+    const oscB = ctx.createOscillator();
+    oscB.type = 'sine';
+    oscB.frequency.setValueAtTime(n.freq * 2, start);
+    oscB.detune.setValueAtTime(5, start);
+
+    const overtoneGain = ctx.createGain();
+    overtoneGain.gain.setValueAtTime(0.28, start);
+
+    oscA.connect(f);
+    oscB.connect(overtoneGain);
+    overtoneGain.connect(f);
+    f.connect(g);
+    g.connect(master);
+    g.connect(delay);
+
+    oscA.start(start);
+    oscB.start(start);
+    oscA.stop(start + n.dur + 0.04);
+    oscB.stop(start + n.dur + 0.04);
+  }
+
+  // 4. Crisp high harmonic tail chime
+  const chimeStart = now + 0.62;
+  const chimeOsc = ctx.createOscillator();
+  const chimeGain = ctx.createGain();
+  chimeOsc.type = 'sine';
+  chimeOsc.frequency.setValueAtTime(1567.98, chimeStart);
+  chimeGain.gain.setValueAtTime(0.0001, chimeStart);
+  chimeGain.gain.linearRampToValueAtTime(0.065, chimeStart + 0.018);
+  chimeGain.gain.exponentialRampToValueAtTime(0.0001, chimeStart + 0.85);
+  chimeOsc.connect(chimeGain);
+  chimeGain.connect(master);
+  chimeGain.connect(delay);
+  chimeOsc.start(chimeStart);
+  chimeOsc.stop(chimeStart + 0.9);
+
+  return true;
+}
+
 

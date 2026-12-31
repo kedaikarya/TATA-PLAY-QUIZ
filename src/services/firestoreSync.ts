@@ -20,23 +20,32 @@ function sanitizeId(raw: string): string {
   return cleaned || `id-${Date.now()}`;
 }
 
-export async function fetchQuizzesFromCloud(uid: string | null): Promise<TkaQuizPack[]> {
+export async function fetchQuizzesFromCloud(
+  uid: string | null,
+  includeAllForAdmin = false
+): Promise<TkaQuizPack[]> {
   const path = 'quizzes';
   try {
-    const publishedQuery = query(
-      collection(db, path),
-      where('isPublished', '==', true),
-      limit(50)
-    );
-    const snaps = [await getDocs(publishedQuery)];
+    const snaps = [];
 
-    if (uid) {
-      const ownedQuery = query(
+    if (includeAllForAdmin) {
+      snaps.push(await getDocs(query(collection(db, path), limit(100))));
+    } else {
+      const publishedQuery = query(
         collection(db, path),
-        where('ownerId', '==', uid),
+        where('isPublished', '==', true),
         limit(50)
       );
-      snaps.push(await getDocs(ownedQuery));
+      snaps.push(await getDocs(publishedQuery));
+
+      if (uid) {
+        const ownedQuery = query(
+          collection(db, path),
+          where('ownerId', '==', uid),
+          limit(50)
+        );
+        snaps.push(await getDocs(ownedQuery));
+      }
     }
 
     const byId = new Map<string, TkaQuizPack>();
@@ -138,7 +147,14 @@ export async function saveQuizToCloud(
         createdAt: serverTimestamp(),
       });
     } else {
-      await updateDoc(ref, basePayload);
+      const existingData = existingSnap.data() as Record<string, unknown>;
+      await updateDoc(ref, {
+        ...basePayload,
+        creatorName:
+          typeof existingData.creatorName === 'string' && existingData.creatorName.trim()
+            ? existingData.creatorName
+            : basePayload.creatorName,
+      });
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);

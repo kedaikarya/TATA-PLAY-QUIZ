@@ -13,8 +13,8 @@ import {
 } from '../types/tata';
 import { isEducationLevelFilter } from './educationLevels';
 
-export const BRAND_NAME = 'TATA PLAY & QUIZ';
-export const BRAND_TAGLINE = 'Play • Quiz • Create Quiz';
+export const BRAND_NAME = 'TATA PLAY';
+export const BRAND_TAGLINE = 'Game • Quiz Fokus & Game • Create Quiz AI';
 export const BRAND_SLOGAN = 'Menata Pembelajaran, Menghidupkan Permainan & Asesmen.';
 
 export const TATA_IMAGES = {
@@ -28,23 +28,23 @@ export const TATA_MODULES: ModuleDefinition[] = [
   {
     key: 'PLAY',
     route: 'play',
-    title: 'Play',
+    title: 'Play (Game & Quiz)',
     shortDesc:
-      'Katalog permainan edukasi 2D & 3D interaktif lengkap dengan mode Solo, Guru (Host Kode), dan Murid (Gabung Kode) lintas jenjang.',
+      'Katalog permainan edukasi 2D & 3D sekaligus kategori Quiz terpadu: mode serius (Formatif, Sumatif, & TKA) maupun bentuk game seru.',
     releasePhase: 'Aktif',
-    statusLabel: 'Gratis sementara',
+    statusLabel: 'Game & Quiz Terpadu',
     imageUrl: TATA_IMAGES.tataPlay,
     imageAlt: 'Balok geometri kayu, tablet teka-teki belajar, dan kompas di meja cerah',
     highlights: [
       'Game 2D & 3D (Pulau Pancing, Menara Warna, Lebah Kata, Dino Bricks, dll.)',
+      'Kategori Quiz menyatukan Quiz Fokus (Formatif, Sumatif, TKA) & Quiz Mode Game',
       'Mode Solo, Guru Host Multiplayer, dan Murid Input Kode tetap utuh',
-      'Katalog sementara Gratis semua dengan kesiapan akses paket berbayar',
     ],
   },
   {
     key: 'QUIZ',
     route: 'quiz',
-    title: 'Quiz (Asesmen Fokus)',
+    title: 'Quiz Fokus (di dalam Play)',
     shortDesc:
       'Asesmen serius dan fokus untuk evaluasi Formatif harian, Sumatif akhir bab, maupun latihan TKA lengkap dengan timer, penanda ragu-ragu, dan pembahasan.',
     releasePhase: 'Aktif',
@@ -740,10 +740,10 @@ export const ROLE_BENEFITS: Record<
 
 export const ROUTE_META: Record<AppRoute, { label: string; breadcrumb: string }> = {
   beranda: { label: 'Beranda', breadcrumb: 'Beranda' },
-  dasbor: { label: 'Dashboard', breadcrumb: 'Dashboard & Insight' },
-  play: { label: 'Play', breadcrumb: 'Play · Katalog Game' },
-  quiz: { label: 'Quiz', breadcrumb: 'Quiz · Formatif, Sumatif & TKA' },
-  create: { label: 'Create Quiz', breadcrumb: 'Create Quiz · Studio Guru' },
+  dasbor: { label: 'Dashboard', breadcrumb: 'Dashboard · Data Pemain' },
+  play: { label: 'Play', breadcrumb: 'Play · Game & Quiz' },
+  quiz: { label: 'Quiz', breadcrumb: 'Play · Quiz Fokus & Game' },
+  create: { label: 'Create Quiz', breadcrumb: 'Create Quiz · Studio Guru & AI' },
   login: { label: 'Login', breadcrumb: 'Pengelolaan / Login' },
   akun: { label: 'Akun & Paket', breadcrumb: 'Pengelolaan / Akun & Paket' },
 };
@@ -751,7 +751,7 @@ export const ROUTE_META: Record<AppRoute, { label: string; breadcrumb: string }>
 const STORAGE_KEY = 'tata_gim_foundation_state_v2';
 
 export const DEFAULT_WORKSPACE_STATE: LocalWorkspaceState = {
-  activeRoute: 'beranda',
+  activeRoute: 'dasbor',
   activeRole: 'guru',
   reviewedPhases: [1],
   savedNote: '',
@@ -775,7 +775,10 @@ export function loadWorkspaceState(): LocalWorkspaceState {
       : [];
 
     return {
-      activeRoute: isValidRoute(parsed.activeRoute) ? parsed.activeRoute : 'dasbor',
+      activeRoute:
+        isValidRoute(parsed.activeRoute) && parsed.activeRoute !== 'beranda'
+          ? parsed.activeRoute
+          : 'dasbor',
       activeRole: parsed.activeRole === 'siswa' ? 'siswa' : 'guru',
       reviewedPhases: Array.isArray(parsed.reviewedPhases)
         ? parsed.reviewedPhases.filter((item): item is number => typeof item === 'number')

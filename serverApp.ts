@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { GoogleGenAI } from '@google/genai';
 import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
@@ -259,6 +260,29 @@ function checkAuthRateLimit(ip: string): boolean {
   if (entry.count >= 12) return false;
   entry.count += 1;
   return true;
+}
+
+const aiRateLimits = new Map<string, { count: number; resetAt: number }>();
+
+function checkAiRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = aiRateLimits.get(ip);
+  if (!entry || now > entry.resetAt) {
+    aiRateLimits.set(ip, { count: 1, resetAt: now + 5 * 60 * 1000 });
+    return true;
+  }
+  if (entry.count >= 15) return false;
+  entry.count += 1;
+  return true;
+}
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
 }
 
 function requireAdminAuth(req: AuthenticatedAdminRequest, res: Response, next: NextFunction): void {
@@ -624,6 +648,318 @@ export function createApiApp(): Express {
 
     atomicWriteJson(PLATFORM_STORE_FILE(), updated);
     res.json({ config: updated });
+  });
+
+  app.post('/api/ai/generate-quiz', async (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkAiRateLimit(ip)) {
+      res.status(429).json({
+        error: 'Terlalu banyak permintaan pembuatan soal dalam waktu singkat. Coba lagi beberapa menit.',
+      });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error:
+          'Layanan AI belum aktif karena GEMINI_API_KEY belum terpasang di server. Silakan periksa Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = (req.body ?? {}) as {
+      jenjang?: unknown;
+      kelas?: unknown;
+      programKeahlian?: unknown;
+      mataPelajaran?: unknown;
+      materi?: unknown;
+      assessmentType?: unknown;
+      questionCount?: unknown;
+      questionTypeMode?: unknown;
+    };
+
+    const jenjang = typeof body.jenjang === 'string' ? body.jenjang.trim().slice(0, 60) : '';
+    const kelas = typeof body.kelas === 'string' ? body.kelas.trim().slice(0, 80) : '';
+    const programKeahlian =
+      typeof body.programKeahlian === 'string' ? body.programKeahlian.trim().slice(0, 100) : '';
+    const mataPelajaran =
+      typeof body.mataPelajaran === 'string' ? body.mataPelajaran.trim().slice(0, 100) : '';
+    const materi = typeof body.materi === 'string' ? body.materi.trim().slice(0, 2000) : '';
+    const assessmentType =
+      body.assessmentType === 'sumatif' || body.assessmentType === 'tka'
+        ? body.assessmentType
+        : 'formatif';
+    const rawCount = Number(body.questionCount);
+    const questionCount = Number.isFinite(rawCount)
+      ? Math.max(1, Math.min(25, Math.round(rawCount)))
+      : 5;
+    const questionTypeMode =
+      body.questionTypeMode === 'single_choice' ||
+      body.questionTypeMode === 'multi_choice' ||
+      body.questionTypeMode === 'true_false' ||
+      body.questionTypeMode === 'short_answer'
+        ? body.questionTypeMode
+        : 'mixed';
+
+    if (!kelas || !mataPelajaran || materi.length < 3) {
+      res.status(400).json({
+        error:
+          'Mohon lengkapi Kelas, Mata Pelajaran, dan Tujuan Pembelajaran / Kisi-kisi / Materi terlebih dahulu.',
+      });
+      return;
+    }
+
+    const assessmentLabel =
+      assessmentType === 'tka'
+        ? 'Latihan TKA (berbasis stimulus bacaan & penalaran tingkat tinggi/HOTS)'
+        : assessmentType === 'sumatif'
+          ? 'Asesmen Sumatif (evaluasi pencapaian akhir bab)'
+          : 'Asesmen Formatif (latihan pemahaman konsep harian)';
+
+    const typeInstruction =
+      questionTypeMode === 'mixed'
+        ? 'Gunakan variasi tipe soal: single_choice (mayoritas), true_false, multi_choice, dan/atau short_answer yang paling cocok untuk jenjang dan materi.'
+        : `Semua soal wajib bertipe "${questionTypeMode}".`;
+
+    const prompt = [
+      `Buatkan tepat ${questionCount} butir soal dalam Bahasa Indonesia yang baik, benar, dan akurat secara konsep untuk:`,
+      `- Jenjang: ${jenjang || 'Umum'}`,
+      `- Kelas: ${kelas}`,
+      programKeahlian ? `- Program Keahlian: ${programKeahlian}` : '',
+      `- Mata Pelajaran: ${mataPelajaran}`,
+      `- Jenis Asesmen: ${assessmentLabel}`,
+      `- Tujuan Pembelajaran / Kisi-kisi / Materi:\n${materi}`,
+      '',
+      'Ketentuan teknis tiap soal:',
+      `- ${typeInstruction}`,
+      '- Untuk single_choice: wajib 4 opsi (options length = 4) dan correctIndices berisi tepat 1 indeks (0..3).',
+      '- Untuk multi_choice: wajib 4 opsi (options length = 4) dan correctIndices berisi 2 atau 3 indeks benar (0..3).',
+      '- Untuk true_false: options wajib ["Benar", "Salah"] dan correctIndices berisi [0] (Benar) atau [1] (Salah).',
+      '- Untuk short_answer: options boleh array kosong [], correctIndices [], dan shortAnswerText wajib berisi kunci jawaban singkat (pisahkan variasi jawaban dengan koma bila perlu).',
+      '- Bila jenis asesmen adalah TKA, sertakan stimulusTitle dan stimulusText (wacana/data kasus kontekstual) yang relevan untuk soal-soal penalaran.',
+      '- Setiap soal wajib menyertakan explanation (pembahasan singkat dan jelas) dan topicTag (2–4 kata).',
+      '- Sertakan suggestedTitle (judul paket soal singkat dan rapi) serta suggestedDescription (1 kalimat petunjuk singkat untuk siswa).',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        system_instruction:
+          'Anda adalah guru senior dan penyusun instrumen asesmen Kurikulum Merdeka Indonesia (PAUD/TK hingga SMK). Susun soal yang akurat, ramah siswa sesuai usia, bebas bias, tidak ambigu, dengan kunci jawaban terverifikasi benar.',
+        input: prompt,
+        store: false,
+        generation_config: {
+          thinking_level: 'low',
+        },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              suggestedTitle: { type: 'string' },
+              suggestedDescription: { type: 'string' },
+              questions: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    type: {
+                      type: 'string',
+                      enum: ['single_choice', 'multi_choice', 'true_false', 'short_answer'],
+                    },
+                    topicTag: { type: 'string' },
+                    stimulusTitle: { type: 'string' },
+                    stimulusText: { type: 'string' },
+                    prompt: { type: 'string' },
+                    options: {
+                      type: 'array',
+                      items: { type: 'string' },
+                    },
+                    correctIndices: {
+                      type: 'array',
+                      items: { type: 'integer' },
+                    },
+                    shortAnswerText: { type: 'string' },
+                    explanation: { type: 'string' },
+                  },
+                  required: ['type', 'topicTag', 'prompt', 'explanation'],
+                },
+              },
+            },
+            required: ['suggestedTitle', 'suggestedDescription', 'questions'],
+          },
+        },
+      });
+
+      const rawText = interaction.output_text?.trim() ?? '';
+      if (!rawText) {
+        res.status(502).json({
+          error: 'AI tidak mengembalikan hasil soal. Silakan coba lagi.',
+        });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as {
+        suggestedTitle?: unknown;
+        suggestedDescription?: unknown;
+        questions?: unknown[];
+      };
+
+      const rawQuestions = Array.isArray(parsed.questions) ? parsed.questions : [];
+      const sanitizedQuestions = rawQuestions
+        .slice(0, 25)
+        .map((item, idx) => {
+          const q = (item ?? {}) as Record<string, unknown>;
+          const rawType = q.type;
+          const type =
+            rawType === 'multi_choice' ||
+            rawType === 'true_false' ||
+            rawType === 'short_answer'
+              ? rawType
+              : 'single_choice';
+
+          const promptText = typeof q.prompt === 'string' ? q.prompt.trim() : '';
+          if (!promptText) return null;
+
+          const topicTag =
+            typeof q.topicTag === 'string' && q.topicTag.trim()
+              ? q.topicTag.trim().slice(0, 48)
+              : `Kompetensi ${idx + 1}`;
+          const stimulusTitle =
+            typeof q.stimulusTitle === 'string' && q.stimulusTitle.trim()
+              ? q.stimulusTitle.trim()
+              : undefined;
+          const stimulusText =
+            typeof q.stimulusText === 'string' && q.stimulusText.trim()
+              ? q.stimulusText.trim()
+              : undefined;
+          const explanation =
+            typeof q.explanation === 'string' && q.explanation.trim()
+              ? q.explanation.trim()
+              : 'Pembahasan belum tersedia.';
+
+          if (type === 'short_answer') {
+            return {
+              id: `ai-q-${Date.now()}-${idx}`,
+              type,
+              topicTag,
+              stimulusTitle,
+              stimulusText,
+              prompt: promptText,
+              options: undefined,
+              correctIndices: [],
+              shortAnswerText:
+                typeof q.shortAnswerText === 'string' ? q.shortAnswerText.trim() : '',
+              explanation,
+              weight: Math.max(1, Math.round(100 / Math.max(1, rawQuestions.length))),
+            };
+          }
+
+          if (type === 'true_false') {
+            const firstIdx =
+              Array.isArray(q.correctIndices) && Number(q.correctIndices[0]) === 1 ? 1 : 0;
+            return {
+              id: `ai-q-${Date.now()}-${idx}`,
+              type,
+              topicTag,
+              stimulusTitle,
+              stimulusText,
+              prompt: promptText,
+              options: ['Benar', 'Salah'],
+              correctIndices: [firstIdx],
+              shortAnswerText: '',
+              explanation,
+              weight: Math.max(1, Math.round(100 / Math.max(1, rawQuestions.length))),
+            };
+          }
+
+          const rawOpts = Array.isArray(q.options)
+            ? q.options
+                .filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
+                .map((o) => o.trim())
+                .slice(0, 4)
+            : [];
+          while (rawOpts.length < 4) {
+            rawOpts.push(`Pilihan ${rawOpts.length + 1}`);
+          }
+
+          const validIndices = Array.isArray(q.correctIndices)
+            ? Array.from(
+                new Set(
+                  q.correctIndices
+                    .map((n) => Number(n))
+                    .filter((n) => Number.isInteger(n) && n >= 0 && n < rawOpts.length)
+                )
+              ).sort((a, b) => a - b)
+            : [];
+
+          const correctIndices =
+            type === 'multi_choice'
+              ? validIndices.length > 0
+                ? validIndices
+                : [0]
+              : [validIndices[0] ?? 0];
+
+          return {
+            id: `ai-q-${Date.now()}-${idx}`,
+            type,
+            topicTag,
+            stimulusTitle,
+            stimulusText,
+            prompt: promptText,
+            options: rawOpts,
+            correctIndices,
+            shortAnswerText: '',
+            explanation,
+            weight: Math.max(1, Math.round(100 / Math.max(1, rawQuestions.length))),
+          };
+        })
+        .filter((q): q is NonNullable<typeof q> => q !== null);
+
+      if (sanitizedQuestions.length === 0) {
+        res.status(502).json({
+          error: 'Format soal dari AI belum valid. Silakan tekan Generate kembali.',
+        });
+        return;
+      }
+
+      res.json({
+        suggestedTitle:
+          typeof parsed.suggestedTitle === 'string' && parsed.suggestedTitle.trim()
+            ? parsed.suggestedTitle.trim()
+            : `Quiz ${mataPelajaran} · ${kelas}`,
+        suggestedDescription:
+          typeof parsed.suggestedDescription === 'string' ? parsed.suggestedDescription.trim() : '',
+        questions: sanitizedQuestions,
+      });
+    } catch (err: unknown) {
+      const status =
+        typeof (err as { status?: unknown })?.status === 'number'
+          ? (err as { status: number }).status
+          : 0;
+      if (status === 401 || status === 403 || status === 400) {
+        res.status(502).json({
+          error:
+            'Kunci API Gemini belum valid atau tidak memiliki izin. Periksa pengaturan di Settings > Secrets.',
+        });
+        return;
+      }
+      if (status === 429) {
+        res.status(429).json({
+          error:
+            'Kuota AI sedang penuh untuk sementara. Tunggu sebentar atau periksa kuota API key di Settings > Secrets.',
+        });
+        return;
+      }
+      console.error('Error generate quiz AI:', err);
+      res.status(502).json({
+        error: 'Gagal menghasilkan soal dengan AI saat ini. Silakan coba beberapa saat lagi.',
+      });
+    }
   });
 
   app.all('/api/*', (_req, res) => {

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Award,
   CheckSquare,
+  ClipboardCheck,
   Clock,
   Compass,
   Dices,
-  Flame,
+  Gamepad2,
   Heart,
   HelpCircle,
   History,
@@ -30,6 +30,7 @@ import {
   PLAY_THUMBNAILS,
   TATA_PLAY_GAMES,
 } from '../../data/playGames';
+import { OFFICIAL_TKA_QUIZZES } from '../../data/quizPacks';
 import { PublicPlatformConfig } from '../../types/platform';
 import {
   GameRunResult,
@@ -43,10 +44,10 @@ import {
   TataPlayGame,
   TataPlayLocalState,
 } from '../../types/play';
-import { EducationLevelFilter, GameMode } from '../../types/tata';
+import { QuizAttemptRecord, TkaQuizPack } from '../../types/quiz';
+import { AppRoute, EducationLevelFilter, GameMode } from '../../types/tata';
 import {
   CATEGORY_META,
-  computeLocalGamification,
   formatDurationSeconds,
   formatIndonesianDate,
 } from '../../utils/playScoring';
@@ -55,8 +56,10 @@ import {
   loadPlayState,
   savePlayState,
 } from '../../utils/playStorage';
+import { playFuturisticPlayIntro } from '../../utils/playSound';
 import { LevelFilterBar } from '../EducationControls';
 import { ResilientImage } from '../ResilientImage';
+import { TataQuizHub } from '../quiz/TataQuizHub';
 import { PlayDetailView } from './PlayDetailView';
 import { PlayGameCard } from './PlayGameCard';
 import { PlayGameRunner } from './PlayGameRunner';
@@ -65,6 +68,20 @@ interface TataPlayHubProps {
   onToast: (message: string) => void;
   publicConfig?: PublicPlatformConfig;
   onRecordCloudPlayEntry?: (entry: PlayHistoryEntry) => void;
+  teacherQuizzes?: TkaQuizPack[];
+  officialQuizzes?: TkaQuizPack[];
+  quizHistory?: QuizAttemptRecord[];
+  onRecordQuizAttempt?: (attempt: QuizAttemptRecord) => void;
+  onClearQuizHistory?: () => void;
+  onNavigate?: (route: AppRoute) => void;
+  initialCategory?: 'semua' | PlayGameCategory;
+  initialQuizMode?: 'fokus' | 'game';
+  muted?: boolean;
+  onToggleMute?: () => void;
+  isAdmin?: boolean;
+  onEditQuiz?: (quiz: TkaQuizPack) => void;
+  onDeleteQuiz?: (id: string) => void;
+  onTogglePublishQuiz?: (id: string) => void;
 }
 
 const ALL_CATEGORIES: PlayGameCategory[] = [
@@ -89,20 +106,42 @@ export function TataPlayHub({
   onToast,
   publicConfig,
   onRecordCloudPlayEntry,
+  teacherQuizzes = [],
+  officialQuizzes = OFFICIAL_TKA_QUIZZES,
+  quizHistory = [],
+  onRecordQuizAttempt,
+  onClearQuizHistory,
+  onNavigate,
+  initialCategory = 'semua',
+  initialQuizMode = 'fokus',
+  muted,
+  onToggleMute,
+  isAdmin = false,
+  onEditQuiz,
+  onDeleteQuiz,
+  onTogglePublishQuiz,
 }: TataPlayHubProps) {
   const [playState, setPlayState] = useState<TataPlayLocalState>(() => loadPlayState());
+  const effectiveMuted = muted ?? playState.muted;
+  const mutedRef = useRef(effectiveMuted);
+  mutedRef.current = effectiveMuted;
 
   // Navigasi internal TATA PLAY: katalog / detail / runner
   const [activeView, setActiveView] = useState<'catalog' | 'detail' | 'playing'>('catalog');
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
 
   // Tab & Filter State
-  const [tab, setTab] = useState<PlayCatalogTab>('discover');
+  const [tab, setTab] = useState<PlayCatalogTab>(() =>
+    initialCategory !== 'semua' ? 'all' : 'discover'
+  );
+  const [quizSubMode, setQuizSubMode] = useState<'fokus' | 'game'>(initialQuizMode);
   const [searchQuery, setSearchQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<EducationLevelFilter>('semua');
   const [gradeFilter, setGradeFilter] = useState<string>('semua');
   const [subjectFilter, setSubjectFilter] = useState<string>('semua');
-  const [categoryFilter, setCategoryFilter] = useState<'semua' | PlayGameCategory>('semua');
+  const [categoryFilter, setCategoryFilter] = useState<'semua' | PlayGameCategory>(
+    initialCategory
+  );
   const [durationFilter, setDurationFilter] = useState<PlayDurationFilter>('semua');
   const [playerModeFilter, setPlayerModeFilter] = useState<'semua' | GameMode>('semua');
   const [accessFilter, setAccessFilter] = useState<'semua' | PlayAccessType>('semua');
@@ -113,8 +152,52 @@ export function TataPlayHub({
   const catalogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (initialCategory !== 'semua') {
+      setCategoryFilter(initialCategory);
+      setTab('all');
+      setActiveView('catalog');
+      if (initialCategory === 'quiz') {
+        setQuizSubMode(initialQuizMode);
+      }
+    }
+  }, [initialCategory, initialQuizMode]);
+
+  useEffect(() => {
     savePlayState(playState);
   }, [playState]);
+
+  // Mainkan audio futuristik saat masuk ke menu Play
+  useEffect(() => {
+    if (mutedRef.current) return;
+    let cancelled = false;
+    let gestureAttached = false;
+
+    const cleanupGesture = () => {
+      if (!gestureAttached) return;
+      gestureAttached = false;
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+    };
+
+    const handleFirstGesture = () => {
+      cleanupGesture();
+      if (!cancelled && !mutedRef.current) {
+        void playFuturisticPlayIntro(false);
+      }
+    };
+
+    void playFuturisticPlayIntro(false).then((played) => {
+      if (cancelled || played || mutedRef.current) return;
+      gestureAttached = true;
+      window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+      window.addEventListener('keydown', handleFirstGesture);
+    });
+
+    return () => {
+      cancelled = true;
+      cleanupGesture();
+    };
+  }, []);
 
   const effectiveCatalog = useMemo(() => {
     const freePlayMode = publicConfig?.freePlayMode ?? true;
@@ -172,6 +255,16 @@ export function TataPlayHub({
     });
   }, [effectiveCatalog, playState.statusOverrides]);
 
+  const seriousQuizCount = useMemo(() => {
+    const publishedTeacherCount = teacherQuizzes.filter(
+      (q) => q.isPublished && q.questions.length > 0
+    ).length;
+    const publishedOfficialCount = officialQuizzes.filter(
+      (q) => q.isPublished && q.questions.length > 0
+    ).length;
+    return publishedOfficialCount + publishedTeacherCount;
+  }, [officialQuizzes, teacherQuizzes]);
+
   const categoryCounts = useMemo(() => {
     const counts: Record<PlayGameCategory, number> = {
       quiz: 0,
@@ -184,8 +277,9 @@ export function TataPlayHub({
     visibleGames.forEach((g) => {
       counts[g.gameType] += 1;
     });
+    counts.quiz += seriousQuizCount;
     return counts;
-  }, [visibleGames]);
+  }, [seriousQuizCount, visibleGames]);
 
   const filteredGames = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -272,11 +366,6 @@ export function TataPlayHub({
   const creatorCount = useMemo(
     () => visibleGames.filter((g) => g.sourceType === 'creator').length,
     [visibleGames]
-  );
-
-  const gamification = useMemo(
-    () => computeLocalGamification(playState.history, playState.favorites.length),
-    [playState.history, playState.favorites.length]
   );
 
   const activeFilterCount = [
@@ -386,10 +475,14 @@ export function TataPlayHub({
     return (
       <PlayGameRunner
         game={activeGame}
-        muted={playState.muted}
-        onToggleMute={() =>
-          setPlayState((prev) => ({ ...prev, muted: !prev.muted }))
-        }
+        muted={effectiveMuted}
+        onToggleMute={() => {
+          if (onToggleMute) {
+            onToggleMute();
+          } else {
+            setPlayState((prev) => ({ ...prev, muted: !prev.muted }));
+          }
+        }}
         onCompleteRun={handleCompleteRun}
         onExit={() => {
           setActiveView('catalog');
@@ -426,43 +519,99 @@ export function TataPlayHub({
 
   const [spotlightGame, ...secondaryFeatured] = featuredGames;
   const isCatalogTab = tab !== 'discover' && tab !== 'history';
+  const showQuizModeSwitch = isCatalogTab && categoryFilter === 'quiz';
+  const isSeriousQuizActive = showQuizModeSwitch && quizSubMode === 'fokus';
 
   return (
     <div className="space-y-7 tp-fade-in">
       {isCatalogTab && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              handleResetFilters();
-              setTab('discover');
-            }}
-            className="inline-flex items-center gap-1.5 self-start min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:border-[#3478F6] rounded-xl transition-colors cursor-pointer"
-          >
-            ← Kembali
-          </button>
-
-          <div className="flex items-center gap-2 shrink-0">
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setShowAdvancedFilters((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:border-[#3478F6] rounded-xl transition-colors cursor-pointer"
+              onClick={() => {
+                handleResetFilters();
+                setTab('discover');
+                if (initialCategory !== 'semua') {
+                  onNavigate?.('play');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 self-start min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:border-[#3478F6] rounded-xl transition-colors cursor-pointer"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#3478F6] dark:text-[#93C5FD]" />
-              Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              ← Kembali
             </button>
 
-            <select
-              aria-label="Urutkan permainan"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as PlaySortOption)}
-              className="min-h-[38px] px-3 py-2 text-xs font-semibold bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-xl text-[#172B59] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3478F6]/35"
-            >
-              <option value="popular">Urutkan: Populer</option>
-              <option value="newest">Urutkan: Terbaru</option>
-              <option value="recommended">Urutkan: Rekomendasi</option>
-            </select>
+            {!isSeriousQuizActive && (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:border-[#3478F6] rounded-xl transition-colors cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#3478F6] dark:text-[#93C5FD]" />
+                  Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                </button>
+
+                <select
+                  aria-label="Urutkan permainan"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as PlaySortOption)}
+                  className="min-h-[38px] px-3 py-2 text-xs font-semibold bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-xl text-[#172B59] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#3478F6]/35"
+                >
+                  <option value="popular">Urutkan: Populer</option>
+                  <option value="newest">Urutkan: Terbaru</option>
+                  <option value="recommended">Urutkan: Rekomendasi</option>
+                </select>
+              </div>
+            )}
           </div>
+
+          {showQuizModeSwitch && (
+            <div className="bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-2xl p-2 flex flex-col sm:flex-row gap-2 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setQuizSubMode('fokus')}
+                className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                  quizSubMode === 'fokus'
+                    ? 'bg-[#172B59] dark:bg-[#3478F6] text-white shadow-sm'
+                    : 'text-[#52607A] dark:text-[#9FB0D4] hover:bg-[#F2F5FC] dark:hover:bg-[#1C2A52]'
+                }`}
+              >
+                <ClipboardCheck className="w-4 h-4 shrink-0" />
+                <span>Quiz Fokus (Asesmen &amp; TKA)</span>
+                <span
+                  className={`font-mono text-xs px-2 py-0.5 rounded-md ${
+                    quizSubMode === 'fokus'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#E9EFFB] dark:bg-[#0B132B] text-[#3478F6] dark:text-[#93C5FD]'
+                  }`}
+                >
+                  {seriousQuizCount}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuizSubMode('game')}
+                className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
+                  quizSubMode === 'game'
+                    ? 'bg-[#3478F6] text-white shadow-sm'
+                    : 'text-[#52607A] dark:text-[#9FB0D4] hover:bg-[#F2F5FC] dark:hover:bg-[#1C2A52]'
+                }`}
+              >
+                <Gamepad2 className="w-4 h-4 shrink-0" />
+                <span>Quiz Mode Game</span>
+                <span
+                  className={`font-mono text-xs px-2 py-0.5 rounded-md ${
+                    quizSubMode === 'game'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#E9EFFB] dark:bg-[#0B132B] text-[#3478F6] dark:text-[#93C5FD]'
+                  }`}
+                >
+                  {visibleGames.filter((g) => g.gameType === 'quiz').length}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -613,109 +762,6 @@ export function TataPlayHub({
                     aria-hidden="true"
                   />
                 </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Strip Gamifikasi (Explicitly labeled Simulasi Lokal) */}
-          <section
-            aria-label="Progres bermain lokal"
-            className="bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#3478F6] to-[#8157D9] text-white flex items-center justify-center font-mono font-bold text-sm shadow-sm">
-                  L{gamification.level}
-                </span>
-                <div>
-                  <h2 className="text-sm font-bold text-[#172B59] dark:text-white leading-tight">
-                    Progres Pemain · Level {gamification.level}
-                  </h2>
-                  <p className="text-xs text-[#52607A] dark:text-[#9FB0D4] font-mono tabular-nums">
-                    {gamification.xpIntoLevel}/{gamification.xpForNextLevel} XP menuju Level{' '}
-                    {gamification.level + 1} (Total {gamification.xp} XP)
-                  </p>
-                </div>
-              </div>
-
-              <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#E9EFFB] dark:bg-[#1C2A52] text-[#3478F6] dark:text-[#93C5FD] border border-[#BBD4FF]/60 dark:border-[#263663]">
-                Simulasi Lokal
-              </span>
-            </div>
-
-            <div className="grid lg:grid-cols-12 gap-5 items-center">
-              {/* Bar XP + Metrik Ringkas */}
-              <div className="lg:col-span-5 space-y-3">
-                <div className="h-2.5 rounded-full bg-[#E9EFFB] dark:bg-[#0B132B] overflow-hidden border border-[#D9E2F2]/60 dark:border-[#263663]">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#3478F6] via-[#8157D9] to-[#25B98A] transition-all duration-500"
-                    style={{ width: `${Math.max(gamification.progressPct, gamification.xp > 0 ? 6 : 0)}%` }}
-                  />
-                </div>
-
-                <dl className="grid grid-cols-3 gap-3 text-xs">
-                  <div className="rounded-xl bg-[#F2F5FC] dark:bg-[#0B132B] px-3 py-2 border border-[#D9E2F2] dark:border-[#263663]">
-                    <dt className="text-[#52607A] dark:text-[#9FB0D4] flex items-center gap-1">
-                      <Flame className="w-3.5 h-3.5 text-[#F97316]" />
-                      Streak
-                    </dt>
-                    <dd className="font-mono tabular-nums font-bold text-[#172B59] dark:text-white mt-0.5">
-                      {gamification.streakDays} hr
-                    </dd>
-                  </div>
-                  <div className="rounded-xl bg-[#F2F5FC] dark:bg-[#0B132B] px-3 py-2 border border-[#D9E2F2] dark:border-[#263663]">
-                    <dt className="text-[#52607A] dark:text-[#9FB0D4]">Dimainkan</dt>
-                    <dd className="font-mono tabular-nums font-bold text-[#172B59] dark:text-white mt-0.5">
-                      {gamification.gamesPlayed}×
-                    </dd>
-                  </div>
-                  <div className="rounded-xl bg-[#F2F5FC] dark:bg-[#0B132B] px-3 py-2 border border-[#D9E2F2] dark:border-[#263663]">
-                    <dt className="text-[#52607A] dark:text-[#9FB0D4]">Akurasi</dt>
-                    <dd className="font-mono tabular-nums font-bold text-[#25B98A] dark:text-[#6EE7B7] mt-0.5">
-                      {gamification.averageAccuracy}%
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              {/* 4 Lencana Pencapaian */}
-              <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {gamification.badges.map((badge) => (
-                  <div
-                    key={badge.id}
-                    title={badge.description}
-                    className={`rounded-xl border p-3 transition-colors ${
-                      badge.unlocked
-                        ? 'bg-[#25B98A]/10 dark:bg-[#25B98A]/15 border-[#25B98A]/50'
-                        : 'bg-[#F2F5FC] dark:bg-[#0B132B] border-[#D9E2F2] dark:border-[#263663] opacity-75'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <Award
-                        className={`w-4 h-4 ${
-                          badge.unlocked
-                            ? 'text-[#059669] dark:text-[#6EE7B7]'
-                            : 'text-[#52607A] dark:text-[#9FB0D4]'
-                        }`}
-                      />
-                      <span
-                        className={`text-[10px] font-bold ${
-                          badge.unlocked
-                            ? 'text-[#059669] dark:text-[#6EE7B7]'
-                            : 'text-[#52607A] dark:text-[#9FB0D4]'
-                        }`}
-                      >
-                        {badge.unlocked ? 'Terbuka' : 'Terkunci'}
-                      </span>
-                    </div>
-                    <p className="text-xs font-bold text-[#172B59] dark:text-white leading-snug">
-                      {badge.label}
-                    </p>
-                    <p className="text-[11px] text-[#52607A] dark:text-[#9FB0D4] mt-0.5 line-clamp-2">
-                      {badge.description}
-                    </p>
-                  </div>
-                ))}
               </div>
             </div>
           </section>
@@ -1062,8 +1108,27 @@ export function TataPlayHub({
         </section>
       )}
 
+      {/* =========================== QUIZ FOKUS (ASESSMEN / TKA) =========================== */}
+      {isSeriousQuizActive && (
+        <div ref={catalogRef} className="scroll-mt-24 tp-fade-in">
+          <TataQuizHub
+            teacherQuizzes={teacherQuizzes}
+            officialQuizzes={officialQuizzes}
+            quizHistory={quizHistory}
+            onRecordAttempt={(attempt) => onRecordQuizAttempt?.(attempt)}
+            onClearHistory={() => onClearQuizHistory?.()}
+            onNavigate={(route) => onNavigate?.(route)}
+            onToast={onToast}
+            isAdmin={isAdmin}
+            onEditQuiz={onEditQuiz}
+            onDeleteQuiz={onDeleteQuiz}
+            onTogglePublishQuiz={onTogglePublishQuiz}
+          />
+        </div>
+      )}
+
       {/* =========================== CATALOG VIEW =========================== */}
-      {isCatalogTab && (
+      {isCatalogTab && !isSeriousQuizActive && (
         <div ref={catalogRef} className="space-y-6 scroll-mt-24 tp-fade-in">
           {/* Search & Filter Panel */}
           <div className="bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-2xl p-5 space-y-4 shadow-sm">

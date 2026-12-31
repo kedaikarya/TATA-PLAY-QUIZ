@@ -24,7 +24,7 @@ export interface CategoryVisualMeta {
 export const CATEGORY_META: Record<PlayGameCategory, CategoryVisualMeta> = {
   quiz: {
     label: 'Quiz',
-    shortDesc: 'Pilihan ganda bertimer & pembahasan',
+    shortDesc: 'Mode serius (Formatif, Sumatif & TKA) maupun bentuk game',
     accentHex: '#3478F6',
     bgSoftClass: 'bg-[#3478F6]/10 dark:bg-[#3478F6]/20',
     textAccentClass: 'text-[#2563EB] dark:text-[#93C5FD]',

@@ -4,17 +4,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { CreateQuizStudio } from './components/create/CreateQuizStudio';
 import { DashboardView } from './components/DashboardView';
-import { LandingPage } from './components/LandingPage';
 import { AccountPlansView } from './components/ModuleShellViews';
 import { TataPlayHub } from './components/play/TataPlayHub';
 import { ThemeSwitcher } from './components/play/ThemeSwitcher';
-import { TataQuizHub } from './components/quiz/TataQuizHub';
 import { Toast } from './components/Toast';
 import { WorkspaceShell } from './components/WorkspaceShell';
 import { useFirebaseAuth } from './contexts/FirebaseAuthContext';
 import { BRAND_NAME, loadWorkspaceState, saveWorkspaceState } from './data/tataData';
+import { OFFICIAL_TKA_QUIZZES } from './data/quizPacks';
 import {
   deleteQuizFromCloud,
   fetchMyPlayHistory,
@@ -33,10 +33,14 @@ import {
   EducationLevelFilter,
   LocalWorkspaceState,
 } from './types/tata';
-import { loadPlayState } from './utils/playStorage';
+import { playFuturisticPlayIntro } from './utils/playSound';
+import { loadPlayState, savePlayState } from './utils/playStorage';
 import {
+  loadManagedOfficialQuizzes,
   loadQuizHistory,
   loadTeacherQuizzes,
+  ManagedOfficialQuizzesState,
+  saveManagedOfficialQuizzes,
   saveQuizAttempt,
   saveTeacherQuizzes,
 } from './utils/quizStorage';
@@ -73,15 +77,38 @@ export default function App() {
     return isAdminRouteActive() ? { ...loaded, activeRoute: 'login' } : loaded;
   });
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
+  const [playMuted, setPlayMuted] = useState<boolean>(() => loadPlayState().muted);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [publicConfig, setPublicConfig] = useState<PublicPlatformConfig>(DEFAULT_PUBLIC_CONFIG);
   const [teacherQuizzes, setTeacherQuizzes] = useState<TkaQuizPack[]>(() =>
     loadTeacherQuizzes()
   );
+  const [managedOfficialState, setManagedOfficialState] = useState<ManagedOfficialQuizzesState>(
+    () => loadManagedOfficialQuizzes()
+  );
   const [quizHistory, setQuizHistory] = useState<QuizAttemptRecord[]>(() =>
     loadQuizHistory()
   );
   const [cloudPlayHistory, setCloudPlayHistory] = useState<PlayHistoryEntry[]>([]);
+  const [pendingEditQuiz, setPendingEditQuiz] = useState<TkaQuizPack | null>(null);
+
+  const officialQuizIds = useMemo(
+    () => new Set(OFFICIAL_TKA_QUIZZES.map((q) => q.id)),
+    []
+  );
+
+  const effectiveOfficialQuizzes = useMemo(
+    () =>
+      OFFICIAL_TKA_QUIZZES.filter(
+        (pack) => !managedOfficialState.deletedIds.includes(pack.id)
+      ).map((pack) => managedOfficialState.overrides[pack.id] ?? pack),
+    [managedOfficialState]
+  );
+
+  const isFirebaseAdmin = Boolean(
+    user && user.emailVerified && user.email?.toLowerCase() === 'kedaikaryacollection@gmail.com'
+  );
+  const isAdminUser = Boolean(adminSession) || isFirebaseAdmin;
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -125,6 +152,10 @@ export default function App() {
   }, [teacherQuizzes]);
 
   useEffect(() => {
+    saveManagedOfficialQuizzes(managedOfficialState);
+  }, [managedOfficialState]);
+
+  useEffect(() => {
     saveThemeMode(themeMode);
   }, [themeMode]);
 
@@ -139,7 +170,7 @@ export default function App() {
 
     const syncFromCloud = async () => {
       try {
-        const cloudQuizzes = await fetchQuizzesFromCloud(user?.uid ?? null);
+        const cloudQuizzes = await fetchQuizzesFromCloud(user?.uid ?? null, isFirebaseAdmin);
         if (!active) return;
         setTeacherQuizzes((local) => {
           const map = new Map<string, TkaQuizPack>();
@@ -179,10 +210,10 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [authReady, user]);
+  }, [authReady, isFirebaseAdmin, user]);
 
   useEffect(() => {
-    if (state.activeRoute !== 'play') {
+    if (state.activeRoute !== 'play' && state.activeRoute !== 'quiz') {
       document.documentElement.classList.remove('dark');
       document.documentElement.dataset.theme = 'light';
       return;
@@ -209,10 +240,25 @@ export default function App() {
     [showToast]
   );
 
+  const handleTogglePlayMute = useCallback(() => {
+    setPlayMuted((prev) => {
+      const next = !prev;
+      const current = loadPlayState();
+      savePlayState({ ...current, muted: next });
+      if (!next) {
+        void playFuturisticPlayIntro(false);
+        showToast('Audio futuristik Play diaktifkan.');
+      } else {
+        showToast('Audio Play dibisukan.');
+      }
+      return next;
+    });
+  }, [showToast]);
+
   const handleNavigate = useCallback((route: AppRoute) => {
     setState((prev) => ({
       ...prev,
-      activeRoute: route,
+      activeRoute: route === 'beranda' ? 'dasbor' : route,
     }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -223,50 +269,125 @@ export default function App() {
 
   const handleSaveQuiz = useCallback(
     (quiz: TkaQuizPack) => {
+      if (officialQuizIds.has(quiz.id)) {
+        const updatedOfficial: TkaQuizPack = {
+          ...quiz,
+          sourceType: 'official_tka',
+        };
+        setManagedOfficialState((prev) => ({
+          ...prev,
+          overrides: {
+            ...prev.overrides,
+            [updatedOfficial.id]: updatedOfficial,
+          },
+          deletedIds: prev.deletedIds.filter((id) => id !== updatedOfficial.id),
+        }));
+        setPendingEditQuiz(null);
+        return;
+      }
+
       const enriched: TkaQuizPack = {
         ...quiz,
-        ownerId: user?.uid ?? quiz.ownerId,
-        creatorName: user?.displayName || quiz.creatorName,
+        ownerId: quiz.ownerId ?? user?.uid,
+        creatorName: quiz.creatorName || user?.displayName || (isAdminUser ? 'Admin TATA PLAY' : 'Guru'),
       };
       setTeacherQuizzes((prev) => {
         const exists = prev.some((q) => q.id === enriched.id);
         return exists ? prev.map((q) => (q.id === enriched.id ? enriched : q)) : [enriched, ...prev];
       });
+      setPendingEditQuiz(null);
       if (user) {
-        void saveQuizToCloud(enriched, user.uid, user.displayName || user.email || 'Guru').catch(
-          () => showToast('Quiz tersimpan lokal, namun gagal sinkron ke cloud.')
+        const targetOwnerId = enriched.ownerId || user.uid;
+        void saveQuizToCloud(
+          enriched,
+          targetOwnerId,
+          enriched.creatorName || user.displayName || user.email || 'Guru'
+        ).catch(() =>
+          showToast('Quiz tersimpan lokal, namun gagal sinkron ke cloud (periksa izin akun).')
         );
+      } else if (isAdminUser) {
+        showToast('Perubahan disimpan secara lokal. Masuk Google admin untuk sinkron ke cloud.');
       }
     },
-    [showToast, user]
+    [isAdminUser, officialQuizIds, showToast, user]
   );
 
   const handleDeleteQuiz = useCallback(
     (id: string) => {
-      setTeacherQuizzes((prev) => prev.filter((q) => q.id !== id));
-      if (user) {
-        void deleteQuizFromCloud(id).catch(() => undefined);
+      if (officialQuizIds.has(id)) {
+        setManagedOfficialState((prev) => ({
+          ...prev,
+          deletedIds: prev.deletedIds.includes(id) ? prev.deletedIds : [...prev.deletedIds, id],
+        }));
+        if (pendingEditQuiz?.id === id) {
+          setPendingEditQuiz(null);
+        }
+        showToast('Quiz Fokus bawaan dihapus dari tampilan.');
+        return;
       }
-      showToast('Quiz dihapus.');
+
+      setTeacherQuizzes((prev) => prev.filter((q) => q.id !== id));
+      if (pendingEditQuiz?.id === id) {
+        setPendingEditQuiz(null);
+      }
+      if (user) {
+        void deleteQuizFromCloud(id).catch(() =>
+          showToast('Quiz dihapus lokal, namun gagal menghapus dari cloud (perlu izin pemilik/admin).')
+        );
+      }
+      showToast('Quiz Fokus dihapus.');
     },
-    [showToast, user]
+    [officialQuizIds, pendingEditQuiz?.id, showToast, user]
+  );
+
+  const handleRestoreOfficialQuizzes = useCallback(() => {
+    setManagedOfficialState((prev) => ({ ...prev, deletedIds: [] }));
+    showToast('Semua Quiz Fokus bawaan (TKA, Formatif, Sumatif) dipulihkan.');
+  }, [showToast]);
+
+  const handleStartEditQuiz = useCallback(
+    (quiz: TkaQuizPack) => {
+      setPendingEditQuiz(quiz);
+      setState((prev) => ({ ...prev, activeRoute: 'create' }));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
   );
 
   const handleTogglePublishQuiz = useCallback(
     (id: string) => {
+      if (officialQuizIds.has(id)) {
+        const base = OFFICIAL_TKA_QUIZZES.find((q) => q.id === id);
+        if (!base) return;
+        setManagedOfficialState((prev) => {
+          const current = prev.overrides[id] ?? base;
+          return {
+            ...prev,
+            overrides: {
+              ...prev.overrides,
+              [id]: { ...current, isPublished: !current.isPublished },
+            },
+          };
+        });
+        showToast('Status publikasi quiz bawaan diperbarui.');
+        return;
+      }
+
       setTeacherQuizzes((prev) =>
         prev.map((q) => {
           if (q.id !== id) return q;
           const nextPublished = !q.isPublished;
           if (user) {
-            void toggleQuizPublishInCloud(id, nextPublished).catch(() => undefined);
+            void toggleQuizPublishInCloud(id, nextPublished).catch(() =>
+              showToast('Status berubah lokal, namun gagal sinkron ke cloud.')
+            );
           }
           return { ...q, isPublished: nextPublished };
         })
       );
       showToast('Status publikasi quiz diperbarui.');
     },
-    [showToast, user]
+    [officialQuizIds, showToast, user]
   );
 
   const handleRecordQuizAttempt = useCallback(
@@ -308,15 +429,6 @@ export default function App() {
     );
   }, [cloudPlayHistory, state.activeRoute]);
 
-  if (state.activeRoute === 'beranda') {
-    return (
-      <>
-        <LandingPage onNavigate={handleNavigate} />
-        <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
-      </>
-    );
-  }
-
   return (
     <>
       <WorkspaceShell
@@ -325,8 +437,30 @@ export default function App() {
         planTier={planTier}
         onNavigate={handleNavigate}
         headerExtras={
-          state.activeRoute === 'play' ? (
-            <ThemeSwitcher mode={themeMode} onChange={handleThemeChange} />
+          state.activeRoute === 'play' || state.activeRoute === 'quiz' ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTogglePlayMute}
+                aria-pressed={!playMuted}
+                title={playMuted ? 'Aktifkan audio Play' : 'Bisukan audio Play'}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  playMuted
+                    ? 'bg-[#E9EFFB] dark:bg-[#1C2A52] border-[#D9E2F2] dark:border-[#263663] text-[#52607A] dark:text-[#9FB0D4]'
+                    : 'bg-[#E9EFFB] dark:bg-[#1C2A52] border-[#3478F6]/40 dark:border-[#3478F6]/60 text-[#3478F6] dark:text-[#93C5FD]'
+                }`}
+              >
+                {playMuted ? (
+                  <VolumeX className="w-3.5 h-3.5" strokeWidth={2} />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5" strokeWidth={2} />
+                )}
+                <span className="hidden sm:inline">
+                  {playMuted ? 'Audio Off' : 'Audio On'}
+                </span>
+              </button>
+              <ThemeSwitcher mode={themeMode} onChange={handleThemeChange} />
+            </div>
           ) : undefined
         }
       >
@@ -334,6 +468,7 @@ export default function App() {
           <DashboardView
             levelFilter={state.selectedLevelFilter}
             teacherQuizzes={teacherQuizzes}
+            officialQuizzes={effectiveOfficialQuizzes}
             quizHistory={quizHistory}
             playHistory={mergedPlayHistory}
             onLevelFilterChange={handleLevelFilterChange}
@@ -341,21 +476,25 @@ export default function App() {
             onToast={showToast}
           />
         )}
-        {state.activeRoute === 'play' && (
+        {(state.activeRoute === 'play' || state.activeRoute === 'quiz') && (
           <TataPlayHub
             onToast={showToast}
             publicConfig={publicConfig}
             onRecordCloudPlayEntry={handleRecordCloudPlayEntry}
-          />
-        )}
-        {state.activeRoute === 'quiz' && (
-          <TataQuizHub
             teacherQuizzes={teacherQuizzes}
+            officialQuizzes={effectiveOfficialQuizzes}
             quizHistory={quizHistory}
-            onRecordAttempt={handleRecordQuizAttempt}
-            onClearHistory={() => setQuizHistory([])}
+            onRecordQuizAttempt={handleRecordQuizAttempt}
+            onClearQuizHistory={() => setQuizHistory([])}
             onNavigate={handleNavigate}
-            onToast={showToast}
+            initialCategory={state.activeRoute === 'quiz' ? 'quiz' : 'semua'}
+            initialQuizMode="fokus"
+            muted={playMuted}
+            onToggleMute={handleTogglePlayMute}
+            isAdmin={isAdminUser}
+            onEditQuiz={handleStartEditQuiz}
+            onDeleteQuiz={handleDeleteQuiz}
+            onTogglePublishQuiz={handleTogglePublishQuiz}
           />
         )}
         {state.activeRoute === 'create' && (
@@ -369,6 +508,9 @@ export default function App() {
             onTogglePublish={handleTogglePublishQuiz}
             onNavigate={handleNavigate}
             onToast={showToast}
+            quizToEdit={pendingEditQuiz}
+            onCancelEdit={() => setPendingEditQuiz(null)}
+            isAdmin={isAdminUser}
           />
         )}
         {(state.activeRoute === 'login' || state.activeRoute === 'akun') && (
@@ -382,6 +524,13 @@ export default function App() {
             onRefreshPublicConfig={refreshPublicConfig}
             onNavigate={handleNavigate}
             onToast={showToast}
+            teacherQuizzes={teacherQuizzes}
+            officialQuizzes={effectiveOfficialQuizzes}
+            deletedOfficialQuizCount={managedOfficialState.deletedIds.length}
+            onRestoreOfficialQuizzes={handleRestoreOfficialQuizzes}
+            onEditQuiz={handleStartEditQuiz}
+            onDeleteQuiz={handleDeleteQuiz}
+            onTogglePublishQuiz={handleTogglePublishQuiz}
           />
         )}
       </WorkspaceShell>

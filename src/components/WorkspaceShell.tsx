@@ -1,7 +1,5 @@
 import { ReactNode, useState } from 'react';
 import {
-  ArrowLeft,
-  ClipboardCheck,
   CreditCard,
   Gamepad2,
   Home,
@@ -25,10 +23,9 @@ interface WorkspaceShellProps {
 }
 
 const PRIMARY_NAV: { route: AppRoute; label: string; meta: string; icon: typeof LayoutDashboard }[] = [
-  { route: 'dasbor', label: 'Dashboard', meta: 'Insight', icon: LayoutDashboard },
-  { route: 'play', label: 'Play', meta: 'Gratis', icon: Gamepad2 },
-  { route: 'quiz', label: 'Quiz', meta: 'Asesmen', icon: ClipboardCheck },
-  { route: 'create', label: 'Create Quiz', meta: 'Guru', icon: PenTool },
+  { route: 'dasbor', label: 'Dashboard', meta: 'Pemain', icon: LayoutDashboard },
+  { route: 'play', label: 'Play', meta: 'Game & Quiz', icon: Gamepad2 },
+  { route: 'create', label: 'Create Quiz', meta: 'Guru & AI', icon: PenTool },
 ];
 
 const SECONDARY_NAV: { route: AppRoute; label: string; icon: typeof CreditCard }[] = [
@@ -55,21 +52,19 @@ export function WorkspaceShell({
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-[#FFFFFF] dark:bg-[#131E3E] border-r border-[#D9E2F2] dark:border-[#263663] transition-colors">
-      {/* Brand header — 2-line hierarchy for TATA Play & Quiz */}
+      {/* Brand header — single horizontal line TATA PLAY */}
       <div className="h-16 px-5 flex items-center justify-between border-b border-[#D9E2F2] dark:border-[#263663]">
         <button
           type="button"
-          onClick={() => handleSelectRoute('beranda')}
-          className="text-left leading-tight shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3478F6] rounded"
+          onClick={() => handleSelectRoute('dasbor')}
+          className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3478F6] rounded"
+          style={{ fontFamily: 'var(--font-display)' }}
         >
-          <span
-            className="block text-lg font-extrabold tracking-tight text-[#172B59] dark:text-white"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
+          <span className="text-2xl font-extrabold tracking-tight text-[#172B59] dark:text-white">
             TATA
           </span>
-          <span className="block text-[11px] font-bold tracking-wide text-[#3478F6] dark:text-[#93C5FD] -mt-0.5">
-            PLAY &amp; QUIZ
+          <span className="text-2xl font-extrabold tracking-tight text-[#3478F6] dark:text-[#93C5FD]">
+            PLAY
           </span>
         </button>
         <button
@@ -90,7 +85,8 @@ export function WorkspaceShell({
           </p>
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
-            const isActive = activeRoute === item.route;
+            const isActive =
+              activeRoute === item.route || (item.route === 'play' && activeRoute === 'quiz');
             const activeStyle =
               item.route === 'create'
                 ? 'bg-[#8157D9]/12 dark:bg-[#8157D9]/25 text-[#8157D9] dark:text-[#C4B5FD]'
@@ -116,7 +112,7 @@ export function WorkspaceShell({
                       ? item.route === 'create'
                         ? 'text-[#8157D9] dark:text-[#C4B5FD]'
                         : 'text-[#3478F6] dark:text-[#93C5FD]'
-                      : item.meta === 'Gratis'
+                      : item.route === 'play'
                       ? 'text-[#25B98A]'
                       : 'text-[#1C2435]/50 dark:text-[#9FB0D4]/70'
                   }`}
@@ -184,15 +180,6 @@ export function WorkspaceShell({
             </>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={() => handleSelectRoute('beranda')}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[#1C2435]/75 dark:text-[#CBD5F0] hover:text-[#172B59] dark:hover:text-white hover:bg-[#F2F5FC] dark:hover:bg-[#1C2A52] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
-          <span>Halaman Utama</span>
-        </button>
       </div>
     </div>
   );
@@ -234,9 +221,9 @@ export function WorkspaceShell({
             <div className="flex items-center gap-2 text-sm min-w-0">
               <button
                 type="button"
-                onClick={() => onNavigate('beranda')}
+                onClick={() => onNavigate('dasbor')}
                 className="hidden sm:inline-flex text-[#1C2435]/55 dark:text-[#9FB0D4] hover:text-[#172B59] dark:hover:text-white transition-colors cursor-pointer"
-                aria-label="Kembali ke beranda"
+                aria-label="Kembali ke Dashboard"
               >
                 <Home className="w-4 h-4" />
               </button>

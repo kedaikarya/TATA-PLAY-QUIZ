@@ -26,7 +26,7 @@ async function startServer(): Promise<void> {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`TATA Play & Quiz server berjalan di http://0.0.0.0:${PORT}`);
+    console.log(`TATA PLAY server berjalan di http://0.0.0.0:${PORT}`);
   });
 }
 

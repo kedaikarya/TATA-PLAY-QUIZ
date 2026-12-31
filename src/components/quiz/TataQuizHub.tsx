@@ -6,6 +6,7 @@ import {
   FileCheck2,
   History,
   KeyRound,
+  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -29,20 +30,30 @@ import { TkaExamRunner } from './TkaExamRunner';
 
 interface TataQuizHubProps {
   teacherQuizzes: TkaQuizPack[];
+  officialQuizzes?: TkaQuizPack[];
   quizHistory: QuizAttemptRecord[];
   onRecordAttempt: (attempt: QuizAttemptRecord) => void;
   onClearHistory: () => void;
   onNavigate: (route: AppRoute) => void;
   onToast: (message: string) => void;
+  isAdmin?: boolean;
+  onEditQuiz?: (quiz: TkaQuizPack) => void;
+  onDeleteQuiz?: (id: string) => void;
+  onTogglePublishQuiz?: (id: string) => void;
 }
 
 export function TataQuizHub({
   teacherQuizzes,
+  officialQuizzes = OFFICIAL_TKA_QUIZZES,
   quizHistory,
   onRecordAttempt,
   onClearHistory,
   onNavigate,
   onToast,
+  isAdmin = false,
+  onEditQuiz,
+  onDeleteQuiz,
+  onTogglePublishQuiz,
 }: TataQuizHubProps) {
   const [activeQuiz, setActiveQuiz] = useState<TkaQuizPack | null>(null);
   const [participantName, setParticipantName] = useState('');
@@ -52,11 +63,17 @@ export function TataQuizHub({
   const [sourceFilter, setSourceFilter] = useState<'semua' | QuizSourceType>('semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'catalog' | 'history'>('catalog');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const allPublishedQuizzes = useMemo(() => {
-    const publishedTeacher = teacherQuizzes.filter((q) => q.isPublished && q.questions.length > 0);
-    return [...publishedTeacher, ...OFFICIAL_TKA_QUIZZES];
-  }, [teacherQuizzes]);
+    const teacherList = isAdmin
+      ? teacherQuizzes
+      : teacherQuizzes.filter((q) => q.isPublished && q.questions.length > 0);
+    const officialList = isAdmin
+      ? officialQuizzes
+      : officialQuizzes.filter((q) => q.isPublished && q.questions.length > 0);
+    return [...teacherList, ...officialList];
+  }, [isAdmin, officialQuizzes, teacherQuizzes]);
 
   const filteredQuizzes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -90,7 +107,7 @@ export function TataQuizHub({
       onToast('Masukkan kode quiz terlebih dahulu, misalnya TKASD01.');
       return;
     }
-    const found = [...teacherQuizzes, ...OFFICIAL_TKA_QUIZZES].find(
+    const found = [...teacherQuizzes, ...officialQuizzes].find(
       (q) => q.code.toUpperCase() === cleaned
     );
     if (!found) {
@@ -370,14 +387,78 @@ export function TataQuizHub({
                         <span className="font-sans text-[#52607A]">{pack.creatorName}</span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setActiveQuiz(pack)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#172B59] hover:bg-[#3478F6] rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        Kerjakan Fokus
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isAdmin && (
+                          <>
+                            {onTogglePublishQuiz && (
+                              <button
+                                type="button"
+                                onClick={() => onTogglePublishQuiz(pack.id)}
+                                className={`px-2.5 py-2 text-xs font-semibold rounded-lg border cursor-pointer transition-colors ${
+                                  pack.isPublished
+                                    ? 'bg-[#25B98A]/10 border-[#25B98A]/35 text-[#059669]'
+                                    : 'bg-[#FEF3C7]/70 border-[#F59E0B]/40 text-[#B45309]'
+                                }`}
+                                title="Ubah status tampil Quiz Fokus"
+                              >
+                                {pack.isPublished ? 'Aktif' : 'Draf'}
+                              </button>
+                            )}
+                            {onEditQuiz && (
+                              <button
+                                type="button"
+                                onClick={() => onEditQuiz(pack)}
+                                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-[#172B59] bg-[#E9EFFB] hover:bg-[#D9E2F2] rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                Edit
+                              </button>
+                            )}
+                            {onDeleteQuiz && (
+                              confirmDeleteId === pack.id ? (
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmDeleteId(null);
+                                      onDeleteQuiz(pack.id);
+                                    }}
+                                    className="px-2.5 py-2 text-xs font-bold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg cursor-pointer"
+                                  >
+                                    Yakin Hapus
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="px-2 py-2 text-xs font-semibold text-[#52607A] bg-[#F2F5FC] rounded-lg cursor-pointer"
+                                  >
+                                    Batal
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(pack.id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-[#DC2626] bg-[#FEE2E2]/80 hover:bg-[#FEE2E2] rounded-lg transition-colors cursor-pointer"
+                                  aria-label={`Hapus ${pack.title}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  Hapus
+                                </button>
+                              )
+                            )}
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveQuiz(pack)}
+                          disabled={pack.questions.length === 0}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#172B59] hover:bg-[#3478F6] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          Kerjakan Fokus
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
