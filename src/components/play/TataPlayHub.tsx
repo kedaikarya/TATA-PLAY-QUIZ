@@ -424,49 +424,24 @@ export function TataPlayHub({
   const selectClass =
     'w-full px-3 py-2 text-xs font-medium bg-[#F2F5FC] dark:bg-[#0B132B] border border-[#D9E2F2] dark:border-[#263663] rounded-xl text-[#1C2435] dark:text-[#E5ECFA] focus:outline-none focus:ring-2 focus:ring-[#3478F6]/35 focus:border-[#3478F6] transition-colors';
 
-  const navTabs: { id: PlayCatalogTab; label: string }[] = [
-    { id: 'discover', label: 'Discover' },
-    { id: 'all', label: 'Semua Game' },
-    { id: 'official', label: 'Official Games' },
-    { id: 'creator', label: 'Game Guru' },
-    { id: 'favorites', label: `Favorit (${playState.favorites.length})` },
-    { id: 'history', label: `Riwayat (${playState.history.length})` },
-  ];
-
   const [spotlightGame, ...secondaryFeatured] = featuredGames;
   const isCatalogTab = tab !== 'discover' && tab !== 'history';
 
   return (
     <div className="space-y-7 tp-fade-in">
-      {/* Navigasi Internal TATA PLAY */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div
-          className="flex items-center gap-1 p-1 bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-2xl overflow-x-auto max-w-full shadow-sm"
-          role="tablist"
-          aria-label="Navigasi katalog TATA PLAY"
-        >
-          {navTabs.map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#3478F6] text-white shadow-sm shadow-[#3478F6]/25'
-                    : 'text-[#52607A] dark:text-[#9FB0D4] hover:text-[#172B59] dark:hover:text-white hover:bg-[#F2F5FC] dark:hover:bg-[#1C2A52]'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
+      {isCatalogTab && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              handleResetFilters();
+              setTab('discover');
+            }}
+            className="inline-flex items-center gap-1.5 self-start min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:border-[#3478F6] rounded-xl transition-colors cursor-pointer"
+          >
+            ← Kembali
+          </button>
 
-        {isCatalogTab && (
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
@@ -488,12 +463,61 @@ export function TataPlayHub({
               <option value="recommended">Urutkan: Rekomendasi</option>
             </select>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* =========================== DISCOVER VIEW =========================== */}
       {tab === 'discover' && (
         <div className="space-y-8 tp-fade-in">
+          {/* 6 Visual Category Cards / Icon Tiles */}
+          <section aria-label="Kategori permainan" className="space-y-4">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#172B59] dark:text-white">
+                Pilih Kategori Permainan
+              </h2>
+              <p className="text-xs sm:text-sm text-[#52607A] dark:text-[#9FB0D4] mt-0.5">
+                Enam mekanisme interaktif berbeda dengan aksen warna khas untuk memudahkan penemuan.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {ALL_CATEGORIES.map((cat) => {
+                const meta = CATEGORY_META[cat];
+                const Icon = CATEGORY_ICONS[cat];
+                const count = categoryCounts[cat];
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => jumpToCategory(cat)}
+                    className={`group text-left bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-2xl p-5 flex items-start gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg dark:hover:shadow-black/35 cursor-pointer ${meta.tileGlowClass}`}
+                  >
+                    <span
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${meta.bgSoftClass} ${meta.textAccentClass}`}
+                    >
+                      <Icon className="w-6 h-6" strokeWidth={2.1} />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-[#172B59] dark:text-white">
+                          {meta.label}
+                        </h3>
+                        <span
+                          className={`font-mono tabular-nums text-[11px] font-bold ${meta.textAccentClass}`}
+                        >
+                          {count} game
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#52607A] dark:text-[#9FB0D4] leading-relaxed">
+                        {meta.shortDesc}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Hero / Game Discovery */}
           <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F1E42] via-[#172B59] to-[#4C2A9B] text-white border border-[#263663]/70 shadow-xl shadow-[#172B59]/15 dark:shadow-black/45">
             <div className="absolute inset-0 tp-hero-grid pointer-events-none" aria-hidden="true" />
@@ -884,55 +908,6 @@ export function TataPlayHub({
               </div>
             </section>
           )}
-
-          {/* 6 Visual Category Cards / Icon Tiles */}
-          <section aria-label="Kategori permainan" className="space-y-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#172B59] dark:text-white">
-                Pilih Kategori Permainan
-              </h2>
-              <p className="text-xs sm:text-sm text-[#52607A] dark:text-[#9FB0D4] mt-0.5">
-                Enam mekanisme interaktif berbeda dengan aksen warna khas untuk memudahkan penemuan.
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {ALL_CATEGORIES.map((cat) => {
-                const meta = CATEGORY_META[cat];
-                const Icon = CATEGORY_ICONS[cat];
-                const count = categoryCounts[cat];
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => jumpToCategory(cat)}
-                    className={`group text-left bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] rounded-2xl p-5 flex items-start gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg dark:hover:shadow-black/35 cursor-pointer ${meta.tileGlowClass}`}
-                  >
-                    <span
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${meta.bgSoftClass} ${meta.textAccentClass}`}
-                    >
-                      <Icon className="w-6 h-6" strokeWidth={2.1} />
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold text-[#172B59] dark:text-white">
-                          {meta.label}
-                        </h3>
-                        <span
-                          className={`font-mono tabular-nums text-[11px] font-bold ${meta.textAccentClass}`}
-                        >
-                          {count} game
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#52607A] dark:text-[#9FB0D4] leading-relaxed">
-                        {meta.shortDesc}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
 
           {/* Populer Minggu Ini */}
           <section aria-label="Permainan populer" className="space-y-4">
