@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -7,7 +8,6 @@ import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { createServer as createViteServer } from 'vite';
 
 dotenv.config();
 
@@ -15,9 +15,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const DATA_DIR = path.resolve(__dirname, 'data');
-const ADMIN_AUTH_FILE = path.join(DATA_DIR, 'admin-auth.json');
-const PLATFORM_STORE_FILE = path.join(DATA_DIR, 'platform-store.json');
+const PREFERRED_DATA_DIR = path.resolve(__dirname, 'data');
+const FALLBACK_DATA_DIR = path.join(os.tmpdir(), 'tata-play-quiz-data');
+let activeDataDir = PREFERRED_DATA_DIR;
+const ADMIN_AUTH_FILE = () => path.join(activeDataDir, 'admin-auth.json');
+const PLATFORM_STORE_FILE = () => path.join(activeDataDir, 'platform-store.json');
 const FIREBASE_CONFIG_FILE = path.resolve(__dirname, 'firebase-applet-config.json');
 
 const BOOTSTRAP_OWNER_EMAIL = 'kedaikaryacollection@gmail.com';
@@ -56,16 +58,25 @@ interface AdminTokenPayload {
 type AuthenticatedAdminRequest = Request & { adminUsername?: string };
 
 function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  try {
+    if (!fs.existsSync(activeDataDir)) {
+      fs.mkdirSync(activeDataDir, { recursive: true, mode: 0o700 });
+    }
+    fs.accessSync(activeDataDir, fs.constants.W_OK);
+  } catch {
+    activeDataDir = FALLBACK_DATA_DIR;
+    if (!fs.existsSync(activeDataDir)) {
+      fs.mkdirSync(activeDataDir, { recursive: true, mode: 0o700 });
+    }
   }
 }
 
 function atomicWriteJson(filePath: string, data: unknown): void {
   ensureDataDir();
-  const tempPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  const targetPath = path.join(activeDataDir, path.basename(filePath));
+  const tempPath = `${targetPath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
   fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), { mode: 0o600 });
-  fs.renameSync(tempPath, filePath);
+  fs.renameSync(tempPath, targetPath);
 }
 
 function readJsonFile<T>(filePath: string): T | null {
@@ -156,7 +167,7 @@ function defaultPlatformStore(): PlatformStoreData {
 }
 
 function readPlatformStore(): PlatformStoreData {
-  const raw = readJsonFile<Partial<PlatformStoreData>>(PLATFORM_STORE_FILE);
+  const raw = readJsonFile<Partial<PlatformStoreData>>(PLATFORM_STORE_FILE());
   if (!raw) return defaultPlatformStore();
   return {
     freePlayMode: typeof raw.freePlayMode === 'boolean' ? raw.freePlayMode : true,
@@ -214,7 +225,7 @@ function getEnvAdminCredentials(): { username: string; passcode: string } | null
 }
 
 function readStoredAdminRecord(): AdminCredentialRecord | null {
-  const rec = readJsonFile<Partial<AdminCredentialRecord>>(ADMIN_AUTH_FILE);
+  const rec = readJsonFile<Partial<AdminCredentialRecord>>(ADMIN_AUTH_FILE());
   if (!rec || !rec.username || !rec.salt || !rec.passwordHash) return null;
   return {
     username: rec.username,
@@ -352,7 +363,7 @@ async function startServer(): Promise<void> {
     const salt = crypto.randomBytes(16).toString('hex');
     const passwordHash = hashPassword(password, salt);
 
-    atomicWriteJson(ADMIN_AUTH_FILE, {
+    atomicWriteJson(ADMIN_AUTH_FILE(), {
       username: cleanUsername,
       salt,
       passwordHash,
@@ -488,7 +499,7 @@ async function startServer(): Promise<void> {
       ? hashPassword(newPassword as string, nextSalt)
       : stored.passwordHash;
 
-    atomicWriteJson(ADMIN_AUTH_FILE, {
+    atomicWriteJson(ADMIN_AUTH_FILE(), {
       username: targetUsername,
       salt: nextSalt,
       passwordHash: nextHash,
@@ -591,11 +602,16 @@ async function startServer(): Promise<void> {
       updatedAt: new Date().toISOString(),
     };
 
-    atomicWriteJson(PLATFORM_STORE_FILE, updated);
+    atomicWriteJson(PLATFORM_STORE_FILE(), updated);
     res.json({ config: updated });
   });
 
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
