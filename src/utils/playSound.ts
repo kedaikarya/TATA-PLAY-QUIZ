@@ -928,4 +928,71 @@ export async function playFuturisticPlayIntro(muted: boolean): Promise<boolean> 
   return true;
 }
 
+/* --------------------- KUBOMISI 3D SFX ------------------------------------ */
+
+export type KuboMisiSfx = 'move' | 'switch' | 'portal' | 'fall' | 'win' | 'wrong' | 'rescue';
+
+export function playKuboMisiSfx(type: KuboMisiSfx, muted: boolean): void {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const playNote = (
+    freq: number,
+    offset: number,
+    duration: number,
+    wave: OscillatorType,
+    peak: number
+  ) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now + offset);
+    gain.gain.setValueAtTime(0.0001, now + offset);
+    gain.gain.exponentialRampToValueAtTime(peak, now + offset + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + offset);
+    osc.stop(now + offset + duration + 0.025);
+  };
+
+  switch (type) {
+    case 'move':
+      playNote(523.25, 0, 0.09, 'triangle', 0.075); // C5
+      break;
+    case 'switch':
+      playNote(659.25, 0, 0.12, 'triangle', 0.075); // E5
+      playNote(783.99, 0.04, 0.15, 'triangle', 0.065); // G5
+      break;
+    case 'portal':
+      playNote(440.0, 0, 0.16, 'sine', 0.07); // A4
+      playNote(659.25, 0.04, 0.18, 'sine', 0.065); // E5
+      playNote(880.0, 0.09, 0.24, 'sine', 0.07); // A5
+      break;
+    case 'fall':
+      playNote(329.63, 0, 0.16, 'sawtooth', 0.04); // E4
+      playNote(261.63, 0.08, 0.18, 'sawtooth', 0.036); // C4
+      playNote(196.0, 0.17, 0.26, 'sawtooth', 0.034); // G3
+      break;
+    case 'win':
+      playNote(523.25, 0, 0.18, 'triangle', 0.075); // C5
+      playNote(659.25, 0.09, 0.18, 'triangle', 0.075); // E5
+      playNote(783.99, 0.18, 0.2, 'triangle', 0.08); // G5
+      playNote(1046.5, 0.27, 0.34, 'triangle', 0.09); // C6
+      break;
+    case 'wrong':
+      playNote(233.08, 0, 0.14, 'sawtooth', 0.045); // Bb3
+      playNote(220.0, 0.09, 0.2, 'sawtooth', 0.04); // A3
+      break;
+    case 'rescue':
+      playNote(698.46, 0, 0.16, 'triangle', 0.075); // F5
+      playNote(880.0, 0.08, 0.18, 'triangle', 0.075); // A5
+      playNote(1046.5, 0.16, 0.28, 'triangle', 0.085); // C6
+      break;
+  }
+}
+
+
 

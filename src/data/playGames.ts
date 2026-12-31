@@ -20,6 +20,7 @@ export const PLAY_THUMBNAILS = {
   cariKata3D: '/src/assets/images/thumb_cari_kata_3d_v2_1798654833189.jpg',
   pulauPancing: '/src/assets/images/thumb_pulau_pancing_ceria_1798656066332.jpg',
   menaraWarna3D: '/src/assets/images/thumb_menara_warna_3d_1798711505362.jpg',
+  kuboMisi3D: '/src/assets/images/thumb_kubomisi_3d_1798727549896.jpg',
   creatorStudio: '/src/assets/images/module_tata_create_1798419328809.jpg',
   classroom: '/src/assets/images/module_tata_class_1798419328857.jpg',
   playBlocks: '/src/assets/images/module_tata_play_1798419327950.jpg',
@@ -30,6 +31,62 @@ export const PLAY_THUMBNAILS = {
  * Seluruh runtime menggunakan konfigurasi terstruktur tanpa eval().
  */
 export const TATA_PLAY_GAMES: TataPlayGame[] = [
+  /* ---------------------------- 00. KUBOMISI 3D --------------------------- */
+  {
+    id: 'official-kubo-misi-3d',
+    title: 'KuboMisi 3D',
+    description:
+      'Petualangan puzzle isometrik 3D lintas jenjang SD, SMP, dan SMA (30 level bertahap per jenjang). Putar kamera 3D, lewati saklar, jembatan, portal ungu, dan balok rapuh untuk mencapai kristal kuning!',
+    sourceType: 'official',
+    ownerId: 'tata-gim-official',
+    creatorName: 'Tim TATA PLAY',
+    educationLevels: ['sd_mi', 'smp_mts', 'sma_ma'],
+    grades: [
+      'Kelas 3',
+      'Kelas 4',
+      'Kelas 5',
+      'Kelas 6',
+      'Kelas 7',
+      'Kelas 8',
+      'Kelas 9',
+      'Kelas 10',
+      'Kelas 11',
+      'Kelas 12',
+    ],
+    subject: 'Tematik & Lintas Mapel',
+    topic: 'Logika Spasial, Strategi Langkah & Kuis Penyelamatan',
+    learningObjectives: [
+      'Melatih penalaran spasial 3D dan perencanaan rute dari sudut pandang kamera yang dapat diputar.',
+      'Memecahkan teka-teki bertahap berupa saklar, jembatan, portal berpasangan, balok rapuh, dan batas langkah.',
+      'Menjawab soal kuis lintas mapel (SD/SMP/SMA) saat jatuh untuk menyelamatkan kubus ke posisi aman.',
+    ],
+    gameType: 'puzzle',
+    extraCategories: ['adventure'],
+    difficulty: 'sedang',
+    duration: 15,
+    playerMode: 'Kelas Langsung',
+    playerCountLabel: '1–40 pemain',
+    networkMode: 'live_class_ready',
+    accessType: 'free',
+    thumbnail: PLAY_THUMBNAILS.kuboMisi3D,
+    instructions: [
+      'Pilih jenjang SD (Mudah · langit cerah), SMP (Sedang · senja, saklar & jembatan), atau SMA (Sulit · angkasa, portal, balok rapuh & batas langkah).',
+      'Pilih warna kubus favoritmu dan masukkan kode kelas opsional jika ingin memantau lewat Mode Guru antar tab.',
+      'Gunakan tombol panah / WASD atau D-Pad layar untuk melangkah sesuai sudut kamera saat ini. Geser layar atau tekan ⟲ / ⟳ untuk memutar kamera 3D.',
+      'Jika kubus jatuh dari lintasan, jawab soal kuis penyelamatan dengan benar untuk kembali ke posisi aman terakhir.',
+    ],
+    status: 'published',
+    version: '1.0.0',
+    createdAt: '2026-12-31T06:00:00Z',
+    updatedAt: '2026-12-31T06:00:00Z',
+    popularityScore: 99,
+    isFeatured: true,
+    config: {
+      kind: 'kubo_misi_3d',
+      defaultTier: 'SD',
+    },
+  },
+
   /* ---------------------------- 0. LEBAH KATA 3D -------------------------- */
   {
     id: 'official-lebah-kata-3d',

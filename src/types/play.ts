@@ -239,6 +239,13 @@ export interface MenaraWarna3DConfig {
   defaultRounds?: number;
 }
 
+export type KuboMisiTierKey = 'SD' | 'SMP' | 'SMA';
+
+export interface KuboMisi3DConfig {
+  kind: 'kubo_misi_3d';
+  defaultTier?: KuboMisiTierKey;
+}
+
 export type PlayGameConfig =
   | QuizGameConfig
   | TrueFalseGameConfig
@@ -252,7 +259,8 @@ export type PlayGameConfig =
   | PasangKataConfig
   | CariKata3DConfig
   | PulauPancingConfig
-  | MenaraWarna3DConfig;
+  | MenaraWarna3DConfig
+  | KuboMisi3DConfig;
 
 /* ----------------------------- Main Game Model ---------------------------- */
 
@@ -269,6 +277,7 @@ export interface TataPlayGame {
   topic: string;
   learningObjectives: string[];
   gameType: PlayGameCategory;
+  extraCategories?: PlayGameCategory[];
   difficulty: PlayDifficulty;
   duration: number;
   playerMode: GameMode;

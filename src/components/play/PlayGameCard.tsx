@@ -55,12 +55,27 @@ export function PlayGameCard({
           />
         </button>
 
-        {/* Kategori tunggal dengan warna khas */}
-        <span
-          className={`absolute bottom-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wide shadow-sm pointer-events-none ${category.chipClass}`}
-        >
-          {category.label}
-        </span>
+        {/* Kategori game dengan warna khas (termasuk kategori tambahan bila ada) */}
+        <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5 pointer-events-none">
+          <span
+            className={`px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wide shadow-sm ${category.chipClass}`}
+          >
+            {category.label}
+          </span>
+          {game.extraCategories
+            ?.filter((extra) => extra !== game.gameType)
+            .map((extra) => {
+              const extraMeta = CATEGORY_META[extra];
+              return (
+                <span
+                  key={extra}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wide shadow-sm ${extraMeta.chipClass}`}
+                >
+                  {extraMeta.label}
+                </span>
+              );
+            })}
+        </div>
 
         {/* Tombol Favorit di sudut atas */}
         <button

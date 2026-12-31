@@ -276,6 +276,9 @@ export function TataPlayHub({
     };
     visibleGames.forEach((g) => {
       counts[g.gameType] += 1;
+      g.extraCategories?.forEach((extra) => {
+        if (extra !== g.gameType) counts[extra] += 1;
+      });
     });
     counts.quiz += seriousQuizCount;
     return counts;
@@ -292,7 +295,13 @@ export function TataPlayHub({
       if (levelFilter !== 'semua' && !game.educationLevels.includes(levelFilter)) return false;
       if (gradeFilter !== 'semua' && !game.grades.includes(gradeFilter)) return false;
       if (subjectFilter !== 'semua' && game.subject !== subjectFilter) return false;
-      if (categoryFilter !== 'semua' && game.gameType !== categoryFilter) return false;
+      if (
+        categoryFilter !== 'semua' &&
+        game.gameType !== categoryFilter &&
+        !game.extraCategories?.includes(categoryFilter)
+      ) {
+        return false;
+      }
       if (playerModeFilter !== 'semua' && game.playerMode !== playerModeFilter) return false;
       if (accessFilter !== 'semua' && game.accessType !== accessFilter) return false;
 
@@ -307,6 +316,7 @@ export function TataPlayHub({
           game.subject,
           game.topic,
           CATEGORY_META[game.gameType].label,
+          ...(game.extraCategories ?? []).map((cat) => CATEGORY_META[cat].label),
           game.creatorName,
           ...game.educationLevels.map(getEducationLevelLabel),
         ]

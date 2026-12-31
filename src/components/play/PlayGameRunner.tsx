@@ -29,6 +29,9 @@ const CariKata3DEngine = lazy(() =>
 const DinoBricks3DEngine = lazy(() =>
   import('./engines/DinoBricks3DEngine').then((m) => ({ default: m.DinoBricks3DEngine }))
 );
+const KuboMisi3DEngine = lazy(() =>
+  import('./engines/KuboMisi3DEngine').then((m) => ({ default: m.KuboMisi3DEngine }))
+);
 const LebahKata3DEngine = lazy(() =>
   import('./engines/LebahKata3DEngine').then((m) => ({ default: m.LebahKata3DEngine }))
 );
@@ -360,6 +363,18 @@ export function PlayGameRunner({
       case 'menara_warna_3d':
         return (
           <MenaraWarna3DEngine
+            key={runKey}
+            config={game.config}
+            muted={muted}
+            onToggleMute={onToggleMute}
+            onComplete={handleComplete}
+            onLoadProgress={handleEngineProgress}
+            onReady={handleEngineReady}
+          />
+        );
+      case 'kubo_misi_3d':
+        return (
+          <KuboMisi3DEngine
             key={runKey}
             config={game.config}
             muted={muted}
