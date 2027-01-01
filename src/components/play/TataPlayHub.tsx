@@ -56,7 +56,7 @@ import {
   loadPlayState,
   savePlayState,
 } from '../../utils/playStorage';
-import { playFuturisticPlayIntro } from '../../utils/playSound';
+import { playFuturisticPlayIntro, unlockAudioContext } from '../../utils/playSound';
 import { LevelFilterBar } from '../EducationControls';
 import { ResilientImage } from '../ResilientImage';
 import { TataQuizHub } from '../quiz/TataQuizHub';
@@ -172,15 +172,25 @@ export function TataPlayHub({
     let cancelled = false;
     let gestureAttached = false;
 
+    const gestureEvents: Array<keyof WindowEventMap> = [
+      'touchstart',
+      'touchend',
+      'pointerdown',
+      'click',
+      'keydown',
+    ];
+
     const cleanupGesture = () => {
       if (!gestureAttached) return;
       gestureAttached = false;
-      window.removeEventListener('pointerdown', handleFirstGesture);
-      window.removeEventListener('keydown', handleFirstGesture);
+      gestureEvents.forEach((evt) => {
+        window.removeEventListener(evt, handleFirstGesture, { capture: true });
+      });
     };
 
     const handleFirstGesture = () => {
       cleanupGesture();
+      unlockAudioContext();
       if (!cancelled && !mutedRef.current) {
         void playFuturisticPlayIntro(false);
       }
@@ -189,8 +199,9 @@ export function TataPlayHub({
     void playFuturisticPlayIntro(false).then((played) => {
       if (cancelled || played || mutedRef.current) return;
       gestureAttached = true;
-      window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
-      window.addEventListener('keydown', handleFirstGesture);
+      gestureEvents.forEach((evt) => {
+        window.addEventListener(evt, handleFirstGesture, { capture: true, passive: true });
+      });
     });
 
     return () => {

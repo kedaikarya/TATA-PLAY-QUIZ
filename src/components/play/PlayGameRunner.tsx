@@ -13,7 +13,7 @@ import {
   formatDurationSeconds,
   getPerformanceLabel,
 } from '../../utils/playScoring';
-import { playSoundCue } from '../../utils/playSound';
+import { playSoundCue, unlockAudioContext } from '../../utils/playSound';
 import { ResilientImage } from '../ResilientImage';
 import { GameLoadingOverlay } from './GameLoadingOverlay';
 
@@ -406,7 +406,12 @@ export function PlayGameRunner({
           </span>
           <button
             type="button"
-            onClick={onToggleMute}
+            onClick={() => {
+              if (muted) {
+                unlockAudioContext();
+              }
+              onToggleMute();
+            }}
             className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:bg-[#E9EFFB] dark:hover:bg-[#1C2A52] rounded-xl transition-colors cursor-pointer"
             aria-label={muted ? 'Nyalakan efek suara' : 'Bisukan efek suara'}
           >
@@ -453,6 +458,7 @@ export function PlayGameRunner({
               <button
                 type="button"
                 onClick={() => {
+                  unlockAudioContext();
                   setPhase('instructions');
                   playSoundCue('tap', muted);
                 }}
@@ -463,6 +469,7 @@ export function PlayGameRunner({
               <button
                 type="button"
                 onClick={() => {
+                  unlockAudioContext();
                   setPhase('playing');
                   playSoundCue('tap', muted);
                 }}
@@ -508,6 +515,7 @@ export function PlayGameRunner({
             <button
               type="button"
               onClick={() => {
+                unlockAudioContext();
                 setPhase('playing');
                 playSoundCue('tap', muted);
               }}

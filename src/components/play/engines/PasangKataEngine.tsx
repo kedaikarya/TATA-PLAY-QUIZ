@@ -304,7 +304,12 @@ export function PasangKataEngine({
       if (muted && !force) return;
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       try {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = indo ? 'id-ID' : 'en-US';
         utter.rate = indo ? 0.92 : 0.88;

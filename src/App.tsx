@@ -33,7 +33,7 @@ import {
   EducationLevelFilter,
   LocalWorkspaceState,
 } from './types/tata';
-import { playFuturisticPlayIntro } from './utils/playSound';
+import { playFuturisticPlayIntro, unlockAudioContext } from './utils/playSound';
 import { loadPlayState, savePlayState } from './utils/playStorage';
 import {
   loadManagedOfficialQuizzes,
@@ -241,19 +241,18 @@ export default function App() {
   );
 
   const handleTogglePlayMute = useCallback(() => {
-    setPlayMuted((prev) => {
-      const next = !prev;
-      const current = loadPlayState();
-      savePlayState({ ...current, muted: next });
-      if (!next) {
-        void playFuturisticPlayIntro(false);
-        showToast('Audio futuristik Play diaktifkan.');
-      } else {
-        showToast('Audio Play dibisukan.');
-      }
-      return next;
-    });
-  }, [showToast]);
+    const next = !playMuted;
+    const current = loadPlayState();
+    savePlayState({ ...current, muted: next });
+    setPlayMuted(next);
+    if (!next) {
+      unlockAudioContext();
+      void playFuturisticPlayIntro(false);
+      showToast('Audio futuristik Play diaktifkan.');
+    } else {
+      showToast('Audio Play dibisukan.');
+    }
+  }, [playMuted, showToast]);
 
   const handleNavigate = useCallback((route: AppRoute) => {
     setState((prev) => ({
