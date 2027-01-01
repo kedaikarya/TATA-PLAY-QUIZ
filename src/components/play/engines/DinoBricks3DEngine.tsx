@@ -33,6 +33,7 @@ import {
   DinoBricksQuestion,
   GameRunResult,
 } from '../../../types/play';
+import { useGameFullscreen } from '../../../hooks/useGameFullscreen';
 import {
   downloadDinoTemplateCsv,
   downloadDinoTemplateJson,
@@ -102,7 +103,7 @@ export function DinoBricks3DEngine({
   const [dinoColor, setDinoColor] = useState<DinoColorKey>('green');
   const [dinoCostume, setDinoCostume] = useState<DinoCostumeKey>('classic');
   const [musicEnabled, setMusicEnabled] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const { isFullscreen, toggleFullscreen: handleToggleFullscreen } = useGameFullscreen(wrapperRef);
 
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState<number>(() => {
@@ -169,14 +170,7 @@ export function DinoBricks3DEngine({
     };
   }, []);
 
-  // Pantau status fullscreen
-  useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
-  }, []);
+  // Pantau lifecycle audio selesai
 
   const onLoadProgressRef = useRef(onLoadProgress);
   const onReadyRef = useRef(onReady);
@@ -291,17 +285,6 @@ export function DinoBricks3DEngine({
     });
   }, []);
 
-  const handleToggleFullscreen = useCallback(async () => {
-    try {
-      if (!document.fullscreenElement && wrapperRef.current?.requestFullscreen) {
-        await wrapperRef.current.requestFullscreen();
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Abaikan jika browser iframe menolak fullscreen
-    }
-  }, []);
 
   const handleStartGame = useCallback(
     (mode: DinoGameMode) => {
@@ -447,7 +430,9 @@ export function DinoBricks3DEngine({
   return (
     <div
       ref={wrapperRef}
-      className="relative w-full h-[640px] sm:h-[680px] rounded-2xl overflow-hidden border border-[#D9E2F2] dark:border-[#263663] shadow-xl bg-[#7dd3fc] select-none"
+      className={`relative w-full h-[640px] sm:h-[680px] rounded-2xl overflow-hidden border border-[#D9E2F2] dark:border-[#263663] shadow-xl bg-[#7dd3fc] select-none ${
+        isFullscreen ? 'tp-game-fullscreen' : ''
+      }`}
     >
       {/* Kanvas 3D Utama — Terisolasi dari re-render React */}
       <div ref={canvasMountRef} className="absolute inset-0 w-full h-full" />
@@ -553,6 +538,15 @@ export function DinoBricks3DEngine({
             >
               <Music className="w-3.5 h-3.5" />
               <span>{musicEnabled && !muted ? 'Musik ON' : 'Musik OFF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-white/95 shadow-md border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+              title={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+              aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+            >
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
             <button
               type="button"

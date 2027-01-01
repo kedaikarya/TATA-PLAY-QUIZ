@@ -36,6 +36,7 @@ import {
   CariKataCategoryKey,
   GameRunResult,
 } from '../../../types/play';
+import { useGameFullscreen } from '../../../hooks/useGameFullscreen';
 import { playCariKataSfx } from '../../../utils/playSound';
 
 interface CariKata3DEngineProps {
@@ -484,27 +485,7 @@ export function CariKata3DEngine({
 
   // Refs for stable Three.js lifecycle
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
-  }, []);
-
-  const handleToggleFullscreen = useCallback(async () => {
-    try {
-      if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
-        await containerRef.current.requestFullscreen();
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Abaikan jika browser iframe menolak fullscreen
-    }
-  }, []);
+  const { isFullscreen, toggleFullscreen: handleToggleFullscreen } = useGameFullscreen(containerRef);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const mutedRef = useRef<boolean>(muted);
   const themeRef = useRef<ThemeKey>(theme);
@@ -2034,9 +2015,7 @@ export function CariKata3DEngine({
     <div
       ref={containerRef}
       className={`ck3d-root ck3d-theme-${theme} w-full border border-[#D9E2F2] dark:border-[#263663] shadow-xl select-none ${
-        isFullscreen
-          ? '!fixed !inset-0 !z-50 !w-screen !h-screen !max-h-none !rounded-none'
-          : 'h-[620px] sm:h-[680px]'
+        isFullscreen ? 'tp-game-fullscreen' : 'h-[620px] sm:h-[680px]'
       }`}
     >
       {/* Isolated WebGL Mount Container */}

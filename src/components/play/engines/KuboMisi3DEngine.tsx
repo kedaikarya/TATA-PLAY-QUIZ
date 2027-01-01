@@ -19,6 +19,7 @@ import {
   KuboMisi3DConfig,
   KuboMisiTierKey,
 } from '../../../types/play';
+import { useGameFullscreen } from '../../../hooks/useGameFullscreen';
 import { playKuboMisiSfx } from '../../../utils/playSound';
 
 interface KuboMisi3DEngineProps {
@@ -1158,27 +1159,7 @@ export function KuboMisi3DEngine({
 
   // Mutable gameplay refs for smooth 60fps Three.js callbacks
   const wrapperRef = useRef<HTMLDivElement | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
-  }, []);
-
-  const handleToggleFullscreen = useCallback(async () => {
-    try {
-      if (!document.fullscreenElement && wrapperRef.current?.requestFullscreen) {
-        await wrapperRef.current.requestFullscreen();
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Abaikan jika browser iframe menolak fullscreen
-    }
-  }, []);
+  const { isFullscreen, toggleFullscreen: handleToggleFullscreen } = useGameFullscreen(wrapperRef);
 
   const mountRef = useRef<HTMLDivElement | null>(null);
   const threeRef = useRef<ThreeRuntime | null>(null);
@@ -2400,7 +2381,7 @@ export function KuboMisi3DEngine({
     <div
       ref={wrapperRef}
       className={`relative w-full h-[78vh] min-h-[540px] max-h-[820px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl select-none text-slate-50 transition-[background] duration-700 ${
-        isFullscreen ? '!fixed !inset-0 !z-50 !h-screen !max-h-none !rounded-none' : ''
+        isFullscreen ? 'tp-game-fullscreen' : ''
       }`}
       style={{ background: tierMeta.bg }}
     >

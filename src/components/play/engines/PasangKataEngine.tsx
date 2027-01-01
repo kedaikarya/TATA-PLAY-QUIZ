@@ -12,6 +12,8 @@ import {
   Copy,
   GraduationCap,
   Home,
+  Maximize2,
+  Minimize2,
   Play,
   RefreshCw,
   RotateCcw,
@@ -28,6 +30,7 @@ import {
   PasangKataPack,
   PasangKataPair,
 } from '../../../types/play';
+import { useGameFullscreen } from '../../../hooks/useGameFullscreen';
 import { playPasangSfx } from '../../../utils/playSound';
 
 interface PasangKataEngineProps {
@@ -225,13 +228,8 @@ export function PasangKataEngine({
 
   const [view, setView] = useState<EngineView>('home');
   const [toast, setToast] = useState<string | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  useEffect(() => {
-    const checkFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', checkFs);
-    return () => document.removeEventListener('fullscreenchange', checkFs);
-  }, []);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const { isFullscreen, toggleFullscreen } = useGameFullscreen(containerRef);
 
   // Solo setup state
   const [soloPackKey, setSoloPackKey] = useState<string>(defaultPackKey);
@@ -893,9 +891,10 @@ export function PasangKataEngine({
 
   return (
     <div
+      ref={containerRef}
       className={`pk-studio-bg relative overflow-hidden text-slate-800 ${
         isFullscreen
-          ? 'w-full h-full min-h-screen p-4 sm:p-8 flex flex-col justify-center'
+          ? 'tp-game-fullscreen tp-game-fullscreen-scroll p-4 sm:p-8 flex flex-col'
           : 'rounded-3xl border border-[#D9E2F2] dark:border-[#263663] shadow-xl p-3 sm:p-6'
       }`}
     >
@@ -975,6 +974,16 @@ export function PasangKataEngine({
           >
             {muted ? <VolumeX className="w-4 h-4 text-rose-500" /> : <Volume2 className="w-4 h-4 text-emerald-600" />}
             <span>{muted ? 'Mati' : 'Aktif'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/90 hover:bg-white border-2 border-slate-200 text-slate-700 text-xs font-extrabold shadow-xs cursor-pointer"
+            title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
+            aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            <span className="hidden sm:inline">{isFullscreen ? 'Keluar' : 'Layar Penuh'}</span>
           </button>
         </div>
       </div>

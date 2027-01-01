@@ -28,6 +28,7 @@ import {
   LebahKata3DConfig,
   LebahKataWordItem,
 } from '../../../types/play';
+import { useGameFullscreen } from '../../../hooks/useGameFullscreen';
 import {
   downloadLebahWordTemplateCsv,
   downloadLebahWordTemplateJson,
@@ -141,7 +142,9 @@ export function LebahKata3DEngine({
   const [lang, setLang] = useState<LangCode>('id');
   const [screen, setScreen] = useState<ScreenMode>('menu');
   const [gameMode, setGameMode] = useState<'menu' | 'solo' | 'host' | 'player'>('menu');
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const { isFullscreen, toggleFullscreen } = useGameFullscreen(arenaRef, () => {
+    sceneRef.current?.handleResize();
+  });
   const [bgmEnabled, setBgmEnabled] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -486,15 +489,9 @@ export function LebahKata3DEngine({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Fullscreen state listener & cleanup
+  // Cleanup saat unmount
   useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-      window.setTimeout(() => sceneRef.current?.handleResize(), 60);
-    };
-    document.addEventListener('fullscreenchange', handleFsChange);
     return () => {
-      document.removeEventListener('fullscreenchange', handleFsChange);
       clearTimers();
       stopLebahBgm();
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
@@ -533,15 +530,6 @@ export function LebahKata3DEngine({
     }
   };
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      arenaRef.current?.requestFullscreen?.().catch(() => {
-        showToast('Mode layar penuh tidak didukung browser ini.');
-      });
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
-  };
 
   /* --------------------------- Solo Flow Actions --------------------------- */
   const startSoloGame = () => {
@@ -901,7 +889,9 @@ export function LebahKata3DEngine({
       ref={arenaRef}
       onPointerDown={ensureBgmStarted}
       onKeyDown={ensureBgmStarted}
-      className="relative w-full h-[calc(100vh-150px)] min-h-[600px] max-h-[820px] rounded-3xl overflow-hidden border border-[#f5c451]/30 shadow-2xl text-[#f8f3e3] select-none"
+      className={`relative w-full h-[calc(100vh-150px)] min-h-[600px] max-h-[820px] rounded-3xl overflow-hidden border border-[#f5c451]/30 shadow-2xl text-[#f8f3e3] select-none ${
+        isFullscreen ? 'tp-game-fullscreen' : ''
+      }`}
       style={{
         background:
           'linear-gradient(180deg, #06181a 0%, #041214 55%, #02090a 100%)',
