@@ -404,20 +404,22 @@ export function PlayGameRunner({
           <span className="hidden sm:inline text-xs font-semibold text-[#52607A] dark:text-[#9FB0D4]">
             <span className={category.textAccentClass}>{category.label}</span> · {game.title}
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              if (muted) {
-                unlockAudioContext();
-              }
-              onToggleMute();
-            }}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:bg-[#E9EFFB] dark:hover:bg-[#1C2A52] rounded-xl transition-colors cursor-pointer"
-            aria-label={muted ? 'Nyalakan efek suara' : 'Bisukan efek suara'}
-          >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            <span>{muted ? 'Suara mati' : 'Suara aktif'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (muted) {
+                  unlockAudioContext();
+                }
+                onToggleMute();
+              }}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-semibold text-[#172B59] dark:text-white bg-[#FFFFFF] dark:bg-[#131E3E] border border-[#D9E2F2] dark:border-[#263663] hover:bg-[#E9EFFB] dark:hover:bg-[#1C2A52] rounded-xl transition-colors cursor-pointer"
+              aria-label={muted ? 'Nyalakan efek suara' : 'Bisukan efek suara'}
+            >
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              <span>{muted ? 'Suara mati' : 'Suara aktif'}</span>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -6,6 +6,8 @@ import {
   Copy,
   Flag,
   Home,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   RotateCw,
   Volume2,
@@ -1155,6 +1157,29 @@ export function KuboMisi3DEngine({
   );
 
   // Mutable gameplay refs for smooth 60fps Three.js callbacks
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement && wrapperRef.current?.requestFullscreen) {
+        await wrapperRef.current.requestFullscreen();
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Abaikan jika browser iframe menolak fullscreen
+    }
+  }, []);
+
   const mountRef = useRef<HTMLDivElement | null>(null);
   const threeRef = useRef<ThreeRuntime | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
@@ -2373,7 +2398,10 @@ export function KuboMisi3DEngine({
 
   return (
     <div
-      className="relative w-full h-[78vh] min-h-[540px] max-h-[820px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl select-none text-slate-50 transition-[background] duration-700"
+      ref={wrapperRef}
+      className={`relative w-full h-[78vh] min-h-[540px] max-h-[820px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl select-none text-slate-50 transition-[background] duration-700 ${
+        isFullscreen ? '!fixed !inset-0 !z-50 !h-screen !max-h-none !rounded-none' : ''
+      }`}
       style={{ background: tierMeta.bg }}
     >
       {/* Kanvas 3D Three.js */}
@@ -2387,6 +2415,18 @@ export function KuboMisi3DEngine({
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-slate-900/95 border border-white/20 text-white text-xs font-bold shadow-xl pointer-events-none">
           {toast}
         </div>
+      )}
+
+      {/* Tombol Fullscreen di Menu Utama */}
+      {screen === 'menu' && (
+        <button
+          type="button"
+          title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
+          onClick={handleToggleFullscreen}
+          className="absolute top-4 right-4 z-40 w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-700 border border-white/20 flex items-center justify-center text-white shadow-lg transition cursor-pointer"
+        >
+          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+        </button>
       )}
 
       {/* ==================== 1. OVERLAY MENU UTAMA ==================== */}
@@ -2619,6 +2659,14 @@ export function KuboMisi3DEngine({
                 className="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-amber-500/80 border border-white/20 flex items-center justify-center text-white font-bold text-base shadow-lg transition cursor-pointer"
               >
                 ↻
+              </button>
+              <button
+                type="button"
+                title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
+                onClick={handleToggleFullscreen}
+                className="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-700 border border-white/20 flex items-center justify-center text-white shadow-lg transition cursor-pointer"
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
               <button
                 type="button"

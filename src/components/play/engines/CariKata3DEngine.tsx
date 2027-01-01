@@ -17,6 +17,8 @@ import {
   GraduationCap,
   Home,
   Lightbulb,
+  Maximize2,
+  Minimize2,
   MousePointerClick,
   Palette,
   Play,
@@ -482,6 +484,27 @@ export function CariKata3DEngine({
 
   // Refs for stable Three.js lifecycle
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement && containerRef.current?.requestFullscreen) {
+        await containerRef.current.requestFullscreen();
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Abaikan jika browser iframe menolak fullscreen
+    }
+  }, []);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const mutedRef = useRef<boolean>(muted);
   const themeRef = useRef<ThemeKey>(theme);
@@ -2010,7 +2033,11 @@ export function CariKata3DEngine({
   return (
     <div
       ref={containerRef}
-      className={`ck3d-root ck3d-theme-${theme} h-[620px] sm:h-[680px] w-full border border-[#D9E2F2] dark:border-[#263663] shadow-xl select-none`}
+      className={`ck3d-root ck3d-theme-${theme} w-full border border-[#D9E2F2] dark:border-[#263663] shadow-xl select-none ${
+        isFullscreen
+          ? '!fixed !inset-0 !z-50 !w-screen !h-screen !max-h-none !rounded-none'
+          : 'h-[620px] sm:h-[680px]'
+      }`}
     >
       {/* Isolated WebGL Mount Container */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full z-[1] touch-none" />
@@ -2041,6 +2068,19 @@ export function CariKata3DEngine({
         >
           {popup.text}
         </div>
+      )}
+
+      {/* Tombol Fullscreen di Background Cari Kata 3D */}
+      {view !== 'hud' && (
+        <button
+          type="button"
+          title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
+          onClick={handleToggleFullscreen}
+          className="absolute top-4 right-4 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white border border-white/20 shadow-lg text-xs font-bold transition cursor-pointer pointer-events-auto"
+        >
+          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          <span className="hidden sm:inline">{isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}</span>
+        </button>
       )}
 
       {/* ----------------- VIEW 1: LOBBY ----------------- */}
@@ -2518,6 +2558,15 @@ export function CariKata3DEngine({
                 aria-label="Ganti Tema"
               >
                 <Palette className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                className="ck3d-panel p-1.5 cursor-pointer"
+                title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
+                aria-label={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
               <button
                 type="button"

@@ -225,6 +225,13 @@ export function PasangKataEngine({
 
   const [view, setView] = useState<EngineView>('home');
   const [toast, setToast] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const checkFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', checkFs);
+    return () => document.removeEventListener('fullscreenchange', checkFs);
+  }, []);
 
   // Solo setup state
   const [soloPackKey, setSoloPackKey] = useState<string>(defaultPackKey);
@@ -885,7 +892,13 @@ export function PasangKataEngine({
   );
 
   return (
-    <div className="pk-studio-bg relative rounded-3xl overflow-hidden border border-[#D9E2F2] dark:border-[#263663] shadow-xl p-3 sm:p-6 text-slate-800">
+    <div
+      className={`pk-studio-bg relative overflow-hidden text-slate-800 ${
+        isFullscreen
+          ? 'w-full h-full min-h-screen p-4 sm:p-8 flex flex-col justify-center'
+          : 'rounded-3xl border border-[#D9E2F2] dark:border-[#263663] shadow-xl p-3 sm:p-6'
+      }`}
+    >
       {/* Dekorasi Mengambang Halus */}
       <span
         aria-hidden="true"
@@ -967,7 +980,7 @@ export function PasangKataEngine({
       </div>
 
       {/* Kontainer Clipboard Kayu Walnut 3D */}
-      <div className="relative z-10 max-w-4xl mx-auto pt-5">
+      <div className={`relative z-10 mx-auto pt-5 ${isFullscreen ? 'w-full px-4 sm:px-12' : 'max-w-4xl'}`}>
         {/* Penjepit Logam Krom */}
         <div
           aria-hidden="true"
